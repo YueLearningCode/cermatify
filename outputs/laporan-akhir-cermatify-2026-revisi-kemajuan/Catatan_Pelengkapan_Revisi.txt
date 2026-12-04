@@ -1,0 +1,14 @@
+REVISI LAPORAN AKHIR DARI LAPORAN KEMAJUAN
+
+Versi sebelumnya dipertahankan. Dua DOCX revisi memuat data baru: survei 46 responden, 58 akun dashboard, 11 jejaring mentor, NIB 2308260032352 terbit 23 Agustus 2026, enam kegiatan pembinaan, kemitraan Hendimen 25 Juli 2026, Instagram 11.408 views/2.291 viewers/481 interaksi, serta rekap Termin 1.
+
+KEUANGAN SUMBER
+Dana Rp7.200.000; rekap Rp4.970.071; saldo hitung Rp2.229.929; serapan 69,03%. RAB pengajuan Rp9.806.800. Omzet Rp0 hanya untuk periode sumber sampai 24 Oktober, belum otomatis berlaku sampai akhir program.
+
+REKONSILIASI
+Domain selisih Rp27.000; ATK selisih Rp500; top-up Rp150.000 perlu klasifikasi; iklan 28 Oktober berada setelah cutoff narasi 24 Oktober. Cocokkan invoice, periode, kategori, status layanan infrastruktur dan persentase. Angka rekap dipertahankan sambil menunggu konfirmasi bukti asli.
+
+MASIH DILENGKAPI
+Surat penetapan, periode akhir resmi, bukti penerimaan dana, transaksi sesudah laporan kemajuan, saldo bank/kartu, laba-rugi, pesanan, mentor aktif, tanggal survei/Insights dan evaluasi akhir. Versi institusi tetap memerlukan data unit resmi, seluruh kelompok, rekap dana dan pengesahan.
+
+Dokumentasi November–Desember merupakan pembaruan produk dan perlu dicocokkan dengan periode program. Tugas revisi laporan ini tidak melakukan deployment atau build aplikasi.

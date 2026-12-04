@@ -1,0 +1,170 @@
+CATATAN IMPOR KEAMANAN DATA CERMATIFY
+24 November 2026
+
+FILE UNTUK DIIMPOR
+data_safety_import_cermatify.csv
+
+File menggunakan 782 baris jawaban dan lima kolom dari ekspor pemilik.
+Hanya kolom Response value yang diubah. ID pertanyaan, ID pilihan, urutan,
+ketentuan jawaban, serta label asli dipertahankan. Format UTF-8, pemisah
+koma dan akhir baris CRLF. Sumber di Downloads tetap utuh.
+
+CAKUPAN PEMERIKSAAN
+Aplikasi Android com.cermatify.app, kode proyek dengan pubspec 1.0.0+6,
+dependensi dan manifest release lokal, dokumentasi penyedia, serta halaman
+privasi/penghapusan akun publik. Perilaku web yang berdiri sendiri tidak
+otomatis dimasukkan sebagai perilaku aplikasi Android.
+
+Koleksi data dinilai dari fungsi dan jalur SDK yang tersedia. Ketersediaan
+backend pembelian/pencairan produksi, rekaman lalu lintas perangkat, dan
+pemenuhan permintaan penghapusan manual belum diuji dalam pekerjaan ini.
+Keberhasilan impor perlu diperiksa di Play Console oleh pemilik.
+
+JAWABAN UMUM
+- Aplikasi mengumpulkan data pengguna, ya.
+- Enkripsi saat pengiriman, ya. Firebase memakai HTTPS; uploader Cloudinary
+  memakai HTTPS dan memeriksa secure_url pada respons.
+- Pembuatan akun, hanya Nama pengguna dan sandi. Email dipakai sebagai ID
+  login. Kode pendaftaran memakai createUserWithEmailAndPassword.
+- Penghapusan akun, https://cermatify.com/legal/delete-account.html
+- Permintaan penghapusan sebagian data, ya, sesuai deklarasi pemilik pada
+  ekspor dan petunjuk kontak pada https://cermatify.com/legal/privacy.html
+- Opsi penghapusan otomatis 90 hari dibiarkan kosong. Proses pada kebijakan
+  dilakukan manual, termasuk retensi satu tahun untuk chat/dokumen layanan.
+- Badge MASA, UPI, dan komitmen Families tidak ditambahkan.
+
+JENIS DATA YANG DIPILIH
+Seluruh jenis berikut ditandai Dikumpulkan. Semua ditandai tidak sementara,
+karena profil, catatan layanan, atau log penyedia dapat bertahan setelah
+permintaan jaringan selesai.
+
+Jenis                         Wajib/opsional   Tujuan
+Nama                          Wajib            Fungsi aplikasi, akun
+Alamat email                  Wajib            Fungsi aplikasi, akun
+ID pengguna                   Wajib            Fungsi aplikasi, akun, keamanan
+Nomor telepon                 Opsional         Fungsi aplikasi, akun
+Info pribadi lainnya          Wajib            Fungsi aplikasi, akun, personalisasi
+Info pembayaran pengguna      Opsional         Fungsi aplikasi, keamanan
+Histori pembelian              Opsional         Fungsi aplikasi, keamanan
+Info keuangan lainnya         Opsional         Fungsi aplikasi, personalisasi
+Perkiraan lokasi              Wajib (*)        Fungsi aplikasi, analytics, keamanan
+Pesan dalam aplikasi lainnya   Opsional         Fungsi aplikasi, keamanan
+Foto                          Opsional         Fungsi aplikasi, akun
+Kontak / relasi percakapan     Opsional         Fungsi aplikasi, keamanan
+Diagnostik                    Wajib (**)       Fungsi aplikasi, analytics
+Interaksi aplikasi            Opsional         Fungsi aplikasi
+Konten buatan pengguna lainnya Opsional         Fungsi aplikasi, keamanan
+Perangkat atau ID lainnya     Opsional (***)   Fungsi aplikasi
+
+Makna keamanan pada tabel adalah pilihan formulir Pencegahan penipuan,
+keamanan, dan kepatuhan. Makna akun adalah Pengelolaan akun.
+
+DASAR DATA APLIKASI
+- Nama, email, UID, kampus, jurusan, semester, peran dan persetujuan akun
+  disimpan pada users. Nama/email wajib. Nomor telepon boleh kosong.
+  Sumber register_controller.dart dan register_view.dart.
+- Info pribadi lainnya mencakup data akademik yang wajib saat mendaftar.
+  Formulir responden juga menyimpan rentangUsia, jenisKelamin dan
+  pendidikanTerakhir. Kategori ini wajib secara keseluruhan, meskipun
+  pengguna dapat memilih untuk memakai formulir responden atau tidak.
+- Info keuangan lainnya mencakup tingkatPenghasilan pada formulir responden
+  yang aktif. Kuesioner menggunakan data tersebut untuk rekomendasi.
+  Sumber data_user_kuesioner_view.dart dan kuesioner_controller.dart.
+- Info pembayaran mencakup namaRekening dan nomorRekening yang dikirim
+  ketika mentor mengajukan pencairan setelah syarat saldo terpenuhi.
+  Menyertakan kategori ini tidak menyatakan backend pencairan sudah aktif.
+  Sumber withdraw_controller.dart dan play_billing_service.dart.
+- Pesan mencakup teks chat. Kontak mencakup relasi sender/receiver,
+  anggota ruang percakapan dan blokir. Interaksi mencakup readAt.
+  Definisi Kontak Google juga mencakup social graph dan riwayat relasi.
+  Sumber chat_controller.dart dan moderation_service.dart.
+- Konten buatan pengguna mencakup bio, pengajuan/deskripsi/kriteria
+  kuesioner, dan teks laporan. Tujuan keamanan mencakup laporan moderasi.
+- Foto dipilih pengguna dan diunggah melalui endpoint image/upload.
+  Android memakai Play Checkout untuk pembelian; uploader bukti bayar web
+  bukan satu-satunya dasar untuk mendeklarasikan foto pada Android.
+
+ASUMSI PENYEDIA YANG PERLU DITINJAU PEMILIK
+(*) Perkiraan lokasi dimasukkan berdasarkan pemrosesan Cloudinary/CDN.
+Dokumentasi Cloudinary menyebut pencatatan IP pengunjung secara standar
+untuk keamanan/pemantauan, serta laporan negara asal permintaan aset.
+Ini merupakan inferensi lokasi kasar dari lalu lintas gambar, dengan asumsi
+konfigurasi penyedia standar. Konfigurasi masking atau penonaktifan laporan
+pada akun Cloudinary pemilik belum diperiksa. Kode Cermatify tidak mengambil
+GPS. Wajib dipilih karena gambar remote dapat dimuat otomatis saat profil
+atau direktori ditampilkan, termasuk bagi pengguna yang tidak mengunggah foto.
+Jika konfigurasi layanan berbeda, sesuaikan deklarasi berdasarkan bukti
+pemrosesan yang berlaku. Masking sebagian IP sendiri belum membuktikan
+bahwa penyedia tidak menyimpulkan lokasi kasar.
+
+(**) Diagnostik dipetakan dari metadata teknis otomatis Firebase, termasuk
+OS/model/perangkat, pemasang aplikasi, versi SDK dan platform. Dokumentasi
+Firebase menyebut penggunaan metadata untuk menyediakan, menjaga dan
+meningkatkan layanan. Pemetaan ini merupakan interpretasi kategori
+diagnostik Google. Tidak ditemukan SDK Crashlytics atau pengukuran performa
+khusus. AppLogger pada proyek menulis log hanya dalam kDebugMode.
+
+(***) ID perangkat/ID lainnya mencakup Firebase installation/instance token
+yang digunakan SDK Functions. Pemeriksaan SDK lokal menemukan pemanggilan
+FirebaseInstanceIdInternal.getToken pada konteks callable. Ini dapat
+memicu pembuatan ID instalasi. Konstruksi instance saat startup sendiri
+tidak membuktikan ID sudah dibuat. Karena pemanggilan relevan berasal dari
+fitur pembelian/pencairan yang dipilih pengguna, kategori ini opsional.
+App Check Android tidak diaktifkan oleh initialize FirebaseWebService.
+
+PEMBAGIAN DATA
+Pilihan Dibagikan dikosongkan berdasarkan pengecualian penyedia layanan
+yang memproses atas nama Cermatify dan komunikasi/publikasi profil yang
+diminta serta diharapkan pengguna. Ini mengasumsikan Firebase/Cloudinary
+dipakai dalam hubungan penyedia layanan untuk pemrosesan tersebut dan
+pengguna diberi pemberitahuan yang sesuai. Perjanjian akun vendor,
+penggunaan mandiri oleh vendor dan penerusan data manual oleh pengelola
+belum diverifikasi. Transfer lain di luar pengecualian tersebut perlu
+dideklarasikan sebagai Dibagikan beserta tujuannya.
+
+PILIHAN YANG DIHAPUS DARI EKSPOR
+- Isi email. Email login dideklarasikan sebagai Alamat email.
+- Video, audio dan file/dokumen umum. Jalur unggahan native yang ditemukan
+  memakai pickImage dan image/upload. URL kuesioner merupakan tautan.
+- Kalender. Tidak ditemukan model/integrasi kalender; jadwal pertemuan
+  dibicarakan dalam chat, sedangkan ikon kalender juga dipakai untuk semester.
+- Crash log. Tidak ditemukan collector crash pada kode/dependensi release.
+- Alamat fisik, lokasi presisi, riwayat penelusuran web, histori pencarian
+  dalam aplikasi, daftar aplikasi terinstal dan kategori sensitif lainnya
+  tidak dipilih karena tidak ditemukan implementasi pengumpulannya.
+
+LANGKAH IMPOR
+1. Buka Keamanan Data pada Play Console untuk com.cermatify.app.
+2. Klik Impor dari CSV dan pilih data_safety_import_cermatify.csv.
+3. Periksa pilihan umum, 16 jenis data, dan detail penggunaannya.
+4. Tinjau asumsi Cloudinary, diagnostik, serta model penyedia/pembagian di
+   atas sesuai konfigurasi dan operasi nyata Anda.
+5. Periksa Pratinjau. Simpan atau kirim setelah jawaban sesuai.
+
+Impor akan mengganti jawaban formulir sebelumnya. Ekspor sumber sudah
+dipertahankan sehingga jawaban awal masih dapat ditinjau kembali.
+
+SUMBER UTAMA
+Google Play, definisi, pengecualian dan format CSV
+https://support.google.com/googleplay/android-developer/answer/10787469?hl=en
+Firebase Android, data yang dikumpulkan SDK
+https://firebase.google.com/docs/android/play-data-disclosure
+Cloudinary, IP/CDN dan opsi masking
+https://cloudinary.com/documentation/solution_overview#privacy_and_data_protection
+Cloudinary, laporan pengiriman aset dan negara
+https://cloudinary.com/documentation/programmable_media_asset_usage_data
+Cloudinary, kebijakan data
+https://cloudinary.com/privacy
+
+BUKTI SUMBER DAN OUTPUT
+SHA-256 sumber
+9b848048f38f4a560ae06bc486e28e934b897fd7bc967dc942b4cb304d81e945
+SHA-256 CSV hasil
+c3df2246f5eb0cd605323364ac2e4c9ece7440131b1243dfca6a25e5424e1c26
+
+Validasi lokal lulus untuk jumlah baris/kolom, keunikan ID, pelestarian
+kolom selain Response value, satu metode akun, satu pilihan wajib/opsional,
+tujuan tiap jenis data terpilih, dan pengosongan detail kategori yang
+tidak dipilih. Sebanyak 84 sel jawaban berubah. CSV dibaca ulang setelah
+disimpan dan hasilnya cocok dengan jawaban yang dibentuk.
+Penerimaan impor oleh Play Console belum diuji.

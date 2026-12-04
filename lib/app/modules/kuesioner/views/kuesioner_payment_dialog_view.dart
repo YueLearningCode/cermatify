@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:cermatify/app/data/theme/app_formats.dart';
+import 'package:cermatify/app/data/widgets/payment_qr_code.dart';
 import '../controllers/create_kuesioner_controller.dart';
 
 class KuesionerPaymentDialogView extends StatelessWidget {
@@ -108,16 +109,7 @@ class KuesionerPaymentDialogView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 280),
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: Image.asset(
-                            'assets/images/qrqris.jpeg',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
+                      child: const PaymentQrCode(size: 280),
                     ),
                     const SizedBox(height: 16),
                     // Price display

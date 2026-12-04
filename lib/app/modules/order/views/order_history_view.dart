@@ -210,14 +210,18 @@ class OrderHistoryView extends GetView<OrderHistoryController> {
     final chat = Get.isRegistered<ChatController>()
         ? Get.find<ChatController>()
         : Get.put(ChatController());
-    await chat.createOrGetChatRoom(mentorId: mentorId, orderId: orderId);
-    Get.toNamed(
-      Routes.chatRoom(mentorId),
-      arguments: {
-        'orderId': orderId,
-        'partnerName': order['mentorName']?.toString() ?? 'Mentor Cermatify',
-      },
-    );
+    try {
+      await chat.createOrGetChatRoom(mentorId: mentorId, orderId: orderId);
+      Get.toNamed(
+        Routes.chatRoom(mentorId, orderId: orderId),
+        arguments: {'orderId': orderId},
+      );
+    } catch (_) {
+      Get.snackbar(
+        'Chat belum dapat dibuka',
+        'Peserta chat harus sesuai dengan mentor pada order. Coba muat ulang riwayat.',
+      );
+    }
   }
 
   void _showPaymentProof(BuildContext context, String url) {

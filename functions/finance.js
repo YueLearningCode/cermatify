@@ -24,6 +24,9 @@ export async function changePlayOrderStatus(db, uid, orderId, status) {
     const mentorRef = hasMentor ? db.doc(`users/${order.mentorId}`) : null;
     const mentor = mentorRef ? (await tx.get(mentorRef)).data() : null;
     const update = { status, updatedAt: time() };
+    // Retention observes the original trusted approval, not later status edits.
+    // This metadata does not change payment, settlement or payout processing.
+    if (['progress', 'approved'].includes(status) && !order.approvedAt) update.approvedAt = time();
     if (status === 'completed' && hasMentor) {
       if (order.balanceState !== 'pending' || amount(mentor?.playPending) < order.mentorNet) throw new Error('balance-mismatch');
       tx.update(mentorRef, { playPending: FieldValue.increment(-order.mentorNet), playAvailable: FieldValue.increment(order.mentorNet) });

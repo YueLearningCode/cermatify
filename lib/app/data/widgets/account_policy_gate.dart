@@ -7,19 +7,55 @@ import '../services/session_state.dart';
 import '../../routes/app_pages.dart';
 
 class AccountPolicyGate extends StatefulWidget {
-  const AccountPolicyGate({super.key, required this.child});
+  const AccountPolicyGate({
+    super.key,
+    required this.child,
+    this.sessions,
+    this.watchProfile,
+  });
   final Widget child;
+
+  /// Injectable streams keep session restoration tests independent of Firebase.
+  final Stream<String?>? sessions;
+  final Stream<Map<String, dynamic>?> Function(String uid)? watchProfile;
   @override
   State<AccountPolicyGate> createState() => _AccountPolicyGateState();
 }
 
 class _AccountPolicyGateState extends State<AccountPolicyGate> {
-  late final _user = FirebaseAuth.instance.currentUser;
-  late final _profile = _user == null
-      ? null
-      : FirebaseFirestore.instance.collection('users').doc(_user.uid);
-  late Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream = _profile
-      ?.snapshots();
+  late final _sessions =
+      widget.sessions ??
+      FirebaseAuth.instance.authStateChanges().map((user) => user?.uid);
+  String? _profileUid;
+  DocumentReference<Map<String, dynamic>>? _profile;
+  Stream<Map<String, dynamic>?>? _stream;
+
+  Stream<Map<String, dynamic>?> _watchProfile(String uid) {
+    if (widget.watchProfile != null) return widget.watchProfile!(uid);
+    _profile = FirebaseFirestore.instance.collection('users').doc(uid);
+    return _profile!.snapshots().map((snapshot) => snapshot.data());
+  }
+
+  Widget _loading() =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+
+  Widget _error({bool canRetry = false}) => Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Data akun belum dapat dimuat.'),
+          if (canRetry)
+            TextButton(
+              onPressed: () =>
+                  setState(() => _stream = _watchProfile(_profileUid!)),
+              child: const Text('Coba lagi'),
+            ),
+          TextButton(onPressed: _leave, child: const Text('Kembali ke login')),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _leave() async {
     await FirebaseAuth.instance.signOut();
@@ -28,36 +64,40 @@ class _AccountPolicyGateState extends State<AccountPolicyGate> {
   }
 
   @override
-  Widget build(BuildContext context) => StreamBuilder(
+  Widget build(BuildContext context) => StreamBuilder<String?>(
+    stream: _sessions,
+    builder: (context, session) {
+      // On a full web reload Auth restores the saved session asynchronously.
+      // Never freeze currentUser == null before the first auth-state event.
+      if (session.connectionState == ConnectionState.waiting) return _loading();
+      final uid = session.data;
+      if (session.hasError || uid == null) {
+        _profileUid = null;
+        _profile = null;
+        _stream = null;
+        return _error();
+      }
+      if (_profileUid != uid) {
+        _profileUid = uid;
+        _stream = _watchProfile(uid);
+      }
+      return _buildProfile(uid);
+    },
+  );
+
+  Widget _buildProfile(String uid) => StreamBuilder<Map<String, dynamic>?>(
+    key: ValueKey(uid),
     stream: _stream,
     builder: (context, snapshot) {
-      if (_user == null ||
-          snapshot.hasError ||
-          (snapshot.hasData && !snapshot.data!.exists)) {
-        return Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Data akun belum dapat dimuat.'),
-                TextButton(
-                  onPressed: () =>
-                      setState(() => _stream = _profile?.snapshots()),
-                  child: const Text('Coba lagi'),
-                ),
-                TextButton(
-                  onPressed: _leave,
-                  child: const Text('Kembali ke login'),
-                ),
-              ],
-            ),
-          ),
-        );
+      if (snapshot.hasError ||
+          (snapshot.connectionState != ConnectionState.waiting &&
+              snapshot.data == null)) {
+        return _error(canRetry: true);
       }
       if (!snapshot.hasData) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return _loading();
       }
-      final profile = snapshot.data!.data();
+      final profile = snapshot.data;
       if (!AccountPolicy.canUseAccount(profile)) {
         return Scaffold(
           body: Center(

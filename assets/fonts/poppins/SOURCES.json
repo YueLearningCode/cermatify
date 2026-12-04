@@ -1,0 +1,51 @@
+[
+  {
+    "file": "Poppins-Light.ttf",
+    "weight": 300,
+    "bytes": 156188,
+    "sha256": "c2cc8d8186b7df39bad617387a8c35ac03820abc2646973434ead86fe89041a7",
+    "source": "https://fonts.gstatic.com/s/a/c2cc8d8186b7df39bad617387a8c35ac03820abc2646973434ead86fe89041a7.ttf"
+  },
+  {
+    "file": "Poppins-Regular.ttf",
+    "weight": 400,
+    "bytes": 154628,
+    "sha256": "2dd6eb23c4972b346197d272c4e2479b89ed240ece4d2b0e0cd89f0c1caa2710",
+    "source": "https://fonts.gstatic.com/s/a/2dd6eb23c4972b346197d272c4e2479b89ed240ece4d2b0e0cd89f0c1caa2710.ttf"
+  },
+  {
+    "file": "Poppins-Medium.ttf",
+    "weight": 500,
+    "bytes": 152860,
+    "sha256": "c0ba5609d6562c76ab7db73fa9c9b283d210598cb318a45d4085f540e4753d60",
+    "source": "https://fonts.gstatic.com/s/a/c0ba5609d6562c76ab7db73fa9c9b283d210598cb318a45d4085f540e4753d60.ttf"
+  },
+  {
+    "file": "Poppins-SemiBold.ttf",
+    "weight": 600,
+    "bytes": 151516,
+    "sha256": "ec23e010878cf0841f910ef94f62294e40c7d77ce99be250dba2911d0a1a61cd",
+    "source": "https://fonts.gstatic.com/s/a/ec23e010878cf0841f910ef94f62294e40c7d77ce99be250dba2911d0a1a61cd.ttf"
+  },
+  {
+    "file": "Poppins-Bold.ttf",
+    "weight": 700,
+    "bytes": 150292,
+    "sha256": "ed709f2ba2be295030614990104cb4c9c62bc2a2445c25ccb19a1500158a5a8b",
+    "source": "https://fonts.gstatic.com/s/a/ed709f2ba2be295030614990104cb4c9c62bc2a2445c25ccb19a1500158a5a8b.ttf"
+  },
+  {
+    "file": "Poppins-ExtraBold.ttf",
+    "weight": 800,
+    "bytes": 149072,
+    "sha256": "959b003f035e38fa3f274632c1f7b54983688f9e8860c1bd0335fd1b309dec74",
+    "source": "https://fonts.gstatic.com/s/a/959b003f035e38fa3f274632c1f7b54983688f9e8860c1bd0335fd1b309dec74.ttf"
+  },
+  {
+    "file": "Poppins-Black.ttf",
+    "weight": 900,
+    "bytes": 147708,
+    "sha256": "3b2ce657fc4350b5a66ba61a748986d01abfe385401cb581ed35c44a7a1d5d88",
+    "source": "https://fonts.gstatic.com/s/a/3b2ce657fc4350b5a66ba61a748986d01abfe385401cb581ed35c44a7a1d5d88.ttf"
+  }
+]

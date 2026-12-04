@@ -1,6 +1,14 @@
 # Persiapan rilis Cermatify — 28 Oktober 2026
 
-**Bundle lokal terbaru - 8 November 2026: 1.0.0+6.** Memuat kategori/label kompetisi, privacy policy/retensi, desain daftar mentor dan daftar layanan yang bisa dijelajahi sebelum mengetik. Package com.cermatify.app, min SDK 24/target SDK 36. Build release berhasil, bundletool validate dan jarsigner (jar verified) lulus; alignment 16 KB lulus untuk 8 library 64-bit. Warning SDK/Kotlin dan signing yang sudah dicatat tetap ada. Belum diunggah/diterima Play dan belum dinyatakan siap produksi.
+**Bundle lokal terbaru - 30 November 2026: 1.0.0+7.** Memuat QRIS CERMATIFY terbaru (NMID ID1026635396645), tujuan Chat admin ke akun bantuan Admin Cermatify, dan perbaikan tampilan total pembayaran pada layar sempit/teks besar. Package com.cermatify.app, min SDK 24, target SDK 36. Analyzer bersih dan 251 tes Flutter lulus. Bundletool validate, signature serta alignment 16 KB pada 8 library 64-bit dan konfigurasi PAGE_ALIGNMENT_16K lulus; sertifikat upload sama dengan +6. Bundle ini belum diunggah ke Play Console pada pekerjaan 30 November; keberhasilan build tidak menutup penghalang backend/pembayaran dan penerimaan perangkat.
+
+- File untuk dipilih saat upload: **`build/play-candidates/cermatify-1.0.0+7.aab`**.
+- Ukuran: **69.676.474 byte**; SHA-256 **`42697b79aa2a643c2194579224508dc1abb95cadb8c57d806e51e2f2fb51876e`**.
+- Catatan rilis siap disalin: `build/play-candidates/cermatify-1.0.0+7-notes-id.txt`.
+- Bukti pemeriksaan: `build/qr-admin-nov28/aab-metadata.json`, `aab-bundletool.log`, `aab-signature.log`, `aab-native.json`, `aab-config.json` dan `aab-manifest.xml`.
+- Web versi ini sudah diterbitkan ke cermatify.com; lihat `WEB_DEPLOYMENT.md`. Warning Kotlin/SDK dan signing dicatat di TODO; tidak mengubah konfigurasi signing atau mengaktifkan backend pembayaran.
+
+**Bundle sebelumnya - 8 November 2026: 1.0.0+6.** Memuat kategori/label kompetisi, privacy policy/retensi, desain daftar mentor dan daftar layanan yang bisa dijelajahi sebelum mengetik. Package com.cermatify.app, min SDK 24/target SDK 36. Build release berhasil, bundletool validate dan jarsigner (jar verified) lulus; alignment 16 KB lulus untuk 8 library 64-bit. Warning SDK/Kotlin dan signing yang sudah dicatat tetap ada. Catatan berikut adalah riwayat build +6.
 
 - File utama: `build/app/outputs/bundle/release/app-release.aab`.
 - File untuk dipilih saat upload: **`build/play-candidates/cermatify-1.0.0+6.aab`**.
@@ -120,23 +128,21 @@ Sediakan akun reviewer customer dan mentor yang sudah terverifikasi, data uji am
 
 ## Draft listing Bahasa Indonesia
 
-Nama aplikasi: **Cermatify**
+**Materi siap unggah - 30 November 2026:** buka `outputs/play-store-2026-11-30/panduan-pengisian.html` untuk teks dengan tombol salin, pratinjau gambar dan petunjuk sesuai kolom Console. Paket ZIP: `outputs/cermatify-play-store-2026-11-30.zip`.
 
-Deskripsi singkat: **Pendampingan karya ilmiah, persiapan kompetisi, dan kuesioner penelitian.**
+Nama aplikasi: **Cermatify** (9 karakter).
 
-Deskripsi lengkap:
+Deskripsi singkat: **Pendampingan karya ilmiah, persiapan kompetisi, dan kuesioner penelitian** (72 karakter).
 
-> Kembangkan kebutuhan akademik Anda bersama Cermatify. Temukan pendampingan untuk memahami proses, menyusun langkah berikutnya, dan memperbaiki karya Anda sendiri.
->
-> Cermat Paper membantu diskusi topik, metode dan pengembangan karya ilmiah. Cermat Competition mendampingi persiapan ide, karya dan presentasi sesuai bidang kompetisi. Cermat Kuesioner membantu pengajuan kebutuhan responden penelitian melalui peninjauan tim.
->
-> Pilih layanan sesuai kebutuhan, ajukan pendampingan, ikuti proses pemesanan dan berkomunikasi dengan mentor. Layanan berbayar menampilkan harga serta cakupan sebelum pembelian.
->
-> Cermatify mendukung integritas akademik. Pendampingan memberikan arahan dan umpan balik; pengguna tetap bertanggung jawab atas karya dan keputusan akademiknya. Layanan tidak menjamin kelulusan, kemenangan atau hasil penelitian tertentu.
->
-> Bantuan: cermatifycompany@gmail.com
+Deskripsi lengkap **1.779 karakter** tersimpan di `outputs/play-store-2026-11-30/03-deskripsi-lengkap.txt`. Copy menjelaskan tiga layanan, pencarian layanan, bantuan admin, pendaftaran mentor, integritas akademik dan batas 18+, serta menyebut tahap pengujian. Tidak mengklaim verifikasi pembayaran otomatis atau hasil akademik tertentu.
 
-Periksa kembali deskripsi terhadap fitur yang benar-benar aktif pada kandidat rilis. Lengkapi ikon toko, feature graphic dan screenshot Android asli; jangan memakai ulasan/nama fiktif sebagai bukti pengguna atau tangkapan fitur yang belum berjalan. Kumpulan screenshot authenticated dan aset listing belum selesai dibuat.
+- Ikon `icon-512.png`: 512x512 PNG RGBA, salinan ikon proyek tanpa perubahan, 152.867 byte.
+- Gambar fitur `feature-graphic-1024x500.png`: PNG RGB tanpa alfa. Sumber HTML/SVG dan font Poppins beserta lisensinya disertakan dalam `sources/`.
+- Video reguler: https://www.youtube.com/watch?v=jjTW8p7xo5s . Metadata publik terverifikasi: **Introduction to Cermatify**, **CERMATIFY Company**. Setelan iklan, pembatasan usia dan YouTube Studio belum diaudit.
+- Masing-masing **4 screenshot asli** di folder `screenshots-phone`, `screenshots-tablet-7` dan `screenshots-tablet-10`. Diambil dari UI Android versi 1.0.0+7 dalam emulator bersih, pada halaman publik: beranda, pilihan layanan, menjadi mentor, dan masuk akun. Format diekspor ke RGB dengan nilai piksel tampilan tetap identik.
+- Screenshot fitur sesudah login belum ditampilkan; tidak memakai ulasan fiktif, akun pribadi atau rekonstruksi UI. Foldable, Desktop dan XR belum disiapkan. Pengunggahan, pemeriksaan Pratinjau dan penyimpanan draf di Play Console belum dilakukan karena helper browser gagal saat inisialisasi.
+
+Validasi ukuran/format/hash ada pada `outputs/play-store-2026-11-30/listing-validation.json`. Panduan operator menyertakan tautan spesifikasi Google Play terbaru yang diperiksa pada tanggal tersebut. Penghalang operasional pembayaran dan penerimaan rilis tetap mengikuti checklist di dokumen ini dan TODO.
 
 ## Perintah verifikasi lokal
 

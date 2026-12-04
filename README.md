@@ -16,6 +16,12 @@ Proyek ini memakai pola GetX. Di dalam setiap fitur biasanya ada 3 bagian:
 
 ## Status Analisis
 
+Koneksi Drive pemilik sudah melewati consent dan verifikasi API nyata; helper memakai scope drive.file dan vault Windows terenkripsi di luar repo/web root ([panduan OAuth](scripts/drive-owner/README.md)). Kelanjutan **lampiran privat 50 MB dengan retensi 48 jam** mempunyai backend dan pratinjau lokal terisolasi, default OFF. Reset mengikuti persetujuan perpanjangan atau order mahasiswa/mentor/cabang yang sama. Cara menjalankan, hasil uji dan kebutuhan server 24 jam ada di [panduan lampiran sementara](scripts/drive-attachments/README.md). Belum diaktifkan di Hosting atau AAB.
+
+Chat order memakai identitas mentor dari profil publik dan validasi pasangan peserta terhadap order. Lampiran privat kecil (maksimal 700 KB) memakai Firestore dengan pengiriman atomik; lihat [panduan chat dan lampiran](docs/CHAT_ORDER_ATTACHMENTS.md). Perubahan lokal ini memerlukan rules yang sesuai sebelum dipublikasikan.
+
+Pilot **Review Proposal Lomba** menggunakan entrypoint terpisah `lib/main_pilot.dart`, flag default OFF dan emulator `demo-cermatify-pilot`. Pilot tidak mengubah alur pembayaran atau rilis Play Store. Lihat [panduan mencoba dan skenario 5 sesi](docs/MENTORING_PILOT.md) serta [checklist pilot](TODO.md). Informasi historis rilis di bagian lain README tidak menggantikan konfigurasi aktual proyek.
+
 Proyek ini adalah proyek Flutter app yang lengkap secara struktur karena memiliki `pubspec.yaml`, `lib/main.dart`, konfigurasi Android, iOS, Web, Windows, macOS, dan Linux.
 
 Toolchain proyek telah distandarkan pada Flutter `3.44.4` dan JDK 21. Proyek dapat dijalankan dengan alur standar:

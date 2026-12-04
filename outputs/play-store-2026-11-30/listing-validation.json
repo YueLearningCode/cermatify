@@ -1,0 +1,197 @@
+{
+  "version": "1.0.0+7",
+  "locale": "id-ID",
+  "characters": {
+    "name": 9,
+    "shortDescription": 72,
+    "fullDescription": 1779
+  },
+  "icon": {
+    "width": 512,
+    "height": 512,
+    "bytes": 152867,
+    "sha256": "77bf525a825cc6211d88d501528733cefd4db6a49c452e0c87f711ddf84dfa4d"
+  },
+  "feature": {
+    "width": 1024,
+    "height": 500,
+    "hasAlpha": false,
+    "sha256": "c1410b36636d2f7d54d4b29aa162e8f73d0e2b597e7408257fdc31446fbb1813"
+  },
+  "video": {
+    "url": "https://www.youtube.com/watch?v=jjTW8p7xo5s",
+    "oembedHttpStatus": 200,
+    "title": "Introduction to Cermatify",
+    "author": "CERMATIFY Company",
+    "oembedType": "video"
+  },
+  "screenshots": [
+    {
+      "file": "screenshots-phone/01-halaman-utama.png",
+      "profile": "Ponsel",
+      "width": 1080,
+      "height": 1920,
+      "density": 360,
+      "channels": 3,
+      "bytes": 243402,
+      "sha256": "b4933b3df165a77bdcc64f29a0dcc13a8095f481e353dcfc9fcac96cbd5f258f",
+      "nativePngSha256": "039996194c64e2659abe04ec3949c9daa2c4373cc8c5a66f162681c69d983a36",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman utama Cermatify memperkenalkan pendampingan karya ilmiah, kompetisi, dan penelitian."
+    },
+    {
+      "file": "screenshots-phone/02-pilihan-layanan.png",
+      "profile": "Ponsel",
+      "width": 1080,
+      "height": 1920,
+      "density": 360,
+      "channels": 3,
+      "bytes": 139332,
+      "sha256": "0bb2143ed2abab76750d3d263c92b0d06886acbed0a6bf98a8fefe0fab8dd562",
+      "nativePngSha256": "295695d621a1332ddfc1dd4034cae28f83890d996a655a1239b02027c744d2ea",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Pilihan layanan Cermat Paper, Cermat Competition, dan Cermat Kuesioner."
+    },
+    {
+      "file": "screenshots-phone/03-menjadi-mentor.png",
+      "profile": "Ponsel",
+      "width": 1080,
+      "height": 1920,
+      "density": 360,
+      "channels": 3,
+      "bytes": 248023,
+      "sha256": "ff965e5c388f466f880e3e1c56b5cbc40b8a78b80e8b14317017a3f9bc31f68d",
+      "nativePngSha256": "39cae01211fd77efcb7283277702c683b791518e9c3686f4c23f18fbf13ccaea",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Informasi menjadi mentor Cermatify, manfaat pendampingan, dan alur pengajuan mentor."
+    },
+    {
+      "file": "screenshots-phone/04-masuk-akun.png",
+      "profile": "Ponsel",
+      "width": 1080,
+      "height": 1920,
+      "density": 360,
+      "channels": 3,
+      "bytes": 144687,
+      "sha256": "a8059f32225ff62e0edb85957441e3b63aaecb52c849e3c9cc9def75630abb2f",
+      "nativePngSha256": "9156290cb72bfde15adcbb3f4d111df297f7e9d377102ba9424322f0a71af36b",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman masuk akun Cermatify dengan email dan kata sandi serta tautan pendaftaran mentor."
+    },
+    {
+      "file": "screenshots-tablet-7/01-halaman-utama.png",
+      "profile": "Tablet 7 inci",
+      "width": 1080,
+      "height": 1920,
+      "density": 240,
+      "channels": 3,
+      "bytes": 241190,
+      "sha256": "8c9d2765066f009b861960ba13b85cc543a31a39816d2a9361e0c34c03ace119",
+      "nativePngSha256": "57a89472c9172f2896661fce92d83675a00a2c93c96cd6c78a987c82ab54f74e",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman utama Cermatify memperkenalkan pendampingan karya ilmiah, kompetisi, dan penelitian."
+    },
+    {
+      "file": "screenshots-tablet-7/02-pilihan-layanan.png",
+      "profile": "Tablet 7 inci",
+      "width": 1080,
+      "height": 1920,
+      "density": 240,
+      "channels": 3,
+      "bytes": 142077,
+      "sha256": "17a38dbbfb2d12f95ea651f27ed0f0f0f8a2621804a6df85e95650ed0b388bec",
+      "nativePngSha256": "c187cad3aae11446194c41122ed26e086745594a8234bb0f32cfb2d83f1a8b74",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Pilihan layanan Cermat Paper, Cermat Competition, dan Cermat Kuesioner."
+    },
+    {
+      "file": "screenshots-tablet-7/03-menjadi-mentor.png",
+      "profile": "Tablet 7 inci",
+      "width": 1080,
+      "height": 1920,
+      "density": 240,
+      "channels": 3,
+      "bytes": 215135,
+      "sha256": "1cc6887c8069dfcc86ee702d496e79535e7095fae1741f8cbf24c51bfd07a8a0",
+      "nativePngSha256": "a1128a8762a45a619548113f82b9e5549539c253b5bc6fcd4034ad0c5523f83a",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Informasi menjadi mentor Cermatify, manfaat pendampingan, dan alur pengajuan mentor."
+    },
+    {
+      "file": "screenshots-tablet-7/04-masuk-akun.png",
+      "profile": "Tablet 7 inci",
+      "width": 1080,
+      "height": 1920,
+      "density": 240,
+      "channels": 3,
+      "bytes": 101003,
+      "sha256": "a44842d275f31d41ce3bc610489c581407e5daa7495085b43a2867e1c6946212",
+      "nativePngSha256": "2b9d561742c152940b02a2b2482419507b4093537a372bd29c24c92918125129",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman masuk akun Cermatify dengan email dan kata sandi serta tautan pendaftaran mentor."
+    },
+    {
+      "file": "screenshots-tablet-10/01-halaman-utama.png",
+      "profile": "Tablet 10 inci",
+      "width": 1920,
+      "height": 1080,
+      "density": 240,
+      "channels": 3,
+      "bytes": 268693,
+      "sha256": "f55fa957dcea08546370e4981b4d0c0d300489e16d0abfcde034da321df04187",
+      "nativePngSha256": "ecb725931ba615ce93457693134416c60ed3c6708ba36d5825fe031e59d38f3f",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman utama Cermatify memperkenalkan pendampingan karya ilmiah, kompetisi, dan penelitian."
+    },
+    {
+      "file": "screenshots-tablet-10/02-pilihan-layanan.png",
+      "profile": "Tablet 10 inci",
+      "width": 1920,
+      "height": 1080,
+      "density": 240,
+      "channels": 3,
+      "bytes": 136555,
+      "sha256": "98ac6973d4a06fde9adbc3fb8077242019604fe33c25fe416b9ef24bc798ba23",
+      "nativePngSha256": "12dea68fab9c19c0b77951cbb098b24eaf629e4956d276ca6d0dfd210818498d",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Pilihan layanan Cermat Paper, Cermat Competition, dan Cermat Kuesioner."
+    },
+    {
+      "file": "screenshots-tablet-10/03-menjadi-mentor.png",
+      "profile": "Tablet 10 inci",
+      "width": 1920,
+      "height": 1080,
+      "density": 240,
+      "channels": 3,
+      "bytes": 196491,
+      "sha256": "b4e154d9916a971bb87a6caefe3b8dc0e2011566c12dc1a64d82e3c711813996",
+      "nativePngSha256": "31e2872b9c28d74d3c900bf98159bfafab6790ae3d8ec8a222e5a15b4167714d",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Informasi menjadi mentor Cermatify, manfaat pendampingan, dan alur pengajuan mentor."
+    },
+    {
+      "file": "screenshots-tablet-10/04-masuk-akun.png",
+      "profile": "Tablet 10 inci",
+      "width": 1920,
+      "height": 1080,
+      "density": 240,
+      "channels": 3,
+      "bytes": 219613,
+      "sha256": "71e3265900963bacece2822e0f830ba5e1ef75a16db9319cdfa67e2e681d24d6",
+      "nativePngSha256": "7a4b5fa981a6105a709548e94358ddd942b26ae58d3c6ef5f9ee23caddd2b5a9",
+      "visibleRgbPixelsUnchanged": true,
+      "alt": "Halaman masuk akun Cermatify dengan email dan kata sandi serta tautan pendaftaran mentor."
+    }
+  ],
+  "source": {
+    "appVersion": "1.0.0+7",
+    "package": "com.cermatify.app",
+    "capture": "Actual Android emulator UI; fresh isolated data; public pages only",
+    "screenshotProcessing": "PNG encoding to RGB only; RGB pixels preserved exactly; no overlays, AI reconstruction, cropping or device frames",
+    "videoSettingsNotAudited": [
+      "monetization",
+      "age restriction",
+      "YouTube Studio embed setting"
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
+import '../../../data/services/mentoring_pilot_config.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
@@ -13,6 +14,15 @@ import '../../legal/views/legal_view.dart';
 
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
+
+  Widget? get _pilotAction => MentoringPilotConfig.available
+      ? FloatingActionButton.extended(
+          heroTag: 'profile-pilot-entry',
+          onPressed: () => Get.toNamed('/mentoring-pilot'),
+          icon: const Icon(Icons.event_note),
+          label: const Text('Pilot mentoring'),
+        )
+      : null;
 
   Widget _buildInfoItem({
     required IconData icon,
@@ -223,11 +233,13 @@ class ProfileView extends GetView<ProfileController> {
           controller.userRole.value != 'admin' &&
           controller.userRole.value != 'mentor') {
         return Scaffold(
+          floatingActionButton: _pilotAction,
           backgroundColor: AppColors.background,
           body: _buildMemberProfile(context),
         );
       }
       return Scaffold(
+        floatingActionButton: _pilotAction,
         backgroundColor: AppColors.background,
         body: Obx(
           () => controller.isLoading.value

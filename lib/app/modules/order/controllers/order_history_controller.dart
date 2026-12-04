@@ -126,9 +126,10 @@ class OrderHistoryController extends GetxController {
 
       final results = await Future.wait([
         _fetchNamesByIds(
-          collection: 'users',
+          collection: 'publicProfiles',
           ids: mentorIds,
-          nameFields: const ['nama', 'name'],
+          nameFields: const ['nama', 'namaLengkap', 'name'],
+          role: 'mentor',
         ),
         _fetchNamesByIds(
           collection: 'layanan',
@@ -142,7 +143,8 @@ class OrderHistoryController extends GetxController {
       for (final order in ordersList) {
         final mentorId = order['mentorId']?.toString() ?? '';
         final layananId = order['layananId']?.toString() ?? '';
-        order['mentorName'] = mentorNames[mentorId] ?? 'Mentor Cermatify';
+        order['mentorName'] =
+            mentorNames[mentorId] ?? 'Nama mentor belum tersedia';
         order['layananName'] = layananNames[layananId] ?? 'Layanan Cermatify';
       }
 
@@ -174,6 +176,7 @@ class OrderHistoryController extends GetxController {
     required String collection,
     required Set<String> ids,
     required List<String> nameFields,
+    String? role,
   }) async {
     if (ids.isEmpty) return {};
     final values = ids.toList(growable: false);
@@ -182,10 +185,13 @@ class OrderHistoryController extends GetxController {
       final end = (start + 30).clamp(0, values.length);
       final chunk = values.sublist(start, end);
       try {
-        final snapshot = await _firestore
+        Query<Map<String, dynamic>> query = _firestore
             .collection(collection)
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
+            .where(FieldPath.documentId, whereIn: chunk);
+        // publicProfiles list access is scoped by role. Private users must not
+        // be queried merely to render an order's mentor display name.
+        if (role != null) query = query.where('role', isEqualTo: role);
+        final snapshot = await query.get();
         for (final document in snapshot.docs) {
           final data = document.data();
           String? name;

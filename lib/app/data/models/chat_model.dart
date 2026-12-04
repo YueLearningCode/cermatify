@@ -1,3 +1,5 @@
+import 'chat_attachment.dart';
+
 class ChatMessage {
   final String id;
   final String senderId;
@@ -11,6 +13,7 @@ class ChatMessage {
       senderId != userId &&
       readAt == null;
   final String? orderId; // Order ID for chat room identification
+  final ChatAttachment? attachment;
 
   ChatMessage({
     required this.id,
@@ -20,6 +23,7 @@ class ChatMessage {
     required this.timestamp,
     this.readAt,
     this.orderId,
+    this.attachment,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -34,6 +38,12 @@ class ChatMessage {
       readAt: json['readAt'] == null
           ? null
           : DateTime.parse(json['readAt'] as String),
+      orderId: json['orderId'] as String?,
+      attachment: json['attachment'] is Map
+          ? ChatAttachment.fromJson(
+              Map<String, dynamic>.from(json['attachment'] as Map),
+            )
+          : null,
     );
   }
 
@@ -45,6 +55,8 @@ class ChatMessage {
       'message': message,
       'timestamp': timestamp.toIso8601String(),
       'readAt': readAt?.toIso8601String(),
+      if (orderId != null) 'orderId': orderId,
+      if (attachment != null) 'attachment': attachment!.toJson(),
     };
   }
 }

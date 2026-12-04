@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:cermatify/app/data/widgets/responsive_content.dart';
+import 'package:cermatify/app/data/widgets/payment_qr_code.dart';
 import 'package:cermatify/app/data/widgets/workspace_page_header.dart';
 import 'package:cermatify/app/data/theme/app_formats.dart';
 import 'package:cermatify/app/data/widgets/custom_snackbar.dart';
@@ -497,12 +498,7 @@ class _SourcelinkSubmitViewStatefulState
                                         color: AppColors.border,
                                       ),
                                     ),
-                                    child: Image.asset(
-                                      'assets/images/qrqris.jpeg',
-                                      width: 200,
-                                      height: 200,
-                                      fit: BoxFit.contain,
-                                    ),
+                                    child: const PaymentQrCode(size: 200),
                                   ),
                                   const SizedBox(height: 16),
                                   // Price display

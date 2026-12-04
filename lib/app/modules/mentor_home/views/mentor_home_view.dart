@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../../../data/services/mentoring_pilot_config.dart';
 
 int mentorMetricColumnCount(double width) {
   if (width >= 1000) return 4;
@@ -23,6 +24,14 @@ class MentorHomeView extends GetView<ProfileController> {
     final dashboard = Get.find<DashboardController>();
     final chat = Get.find<ChatController>();
     return Scaffold(
+      floatingActionButton: MentoringPilotConfig.available
+          ? FloatingActionButton.extended(
+              heroTag: 'mentor-pilot-entry',
+              onPressed: () => Get.toNamed('/mentoring-pilot'),
+              icon: const Icon(Icons.event_note),
+              label: const Text('Pilot mentoring'),
+            )
+          : null,
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: RefreshIndicator(

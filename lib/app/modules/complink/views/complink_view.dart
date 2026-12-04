@@ -6,6 +6,7 @@ import 'package:cermatify/app/routes/app_pages.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../data/services/mentoring_pilot_config.dart';
 
 import '../../paperlink/views/list_mentor_view.dart';
 import '../controllers/complink_controller.dart';
@@ -78,6 +79,27 @@ class ComplinkView extends GetView<ComplinkController> {
           onRetry: controller.fetchMasterData,
           onSubmit: _searchMentors,
           children: [
+            if (MentoringPilotConfig.available) ...[
+              OutlinedButton.icon(
+                key: const Key('competition-pilot-entry'),
+                onPressed: () {
+                  if (!controller.isFilterComplete) {
+                    Get.snackbar(
+                      'Pilih cabang lomba',
+                      'Gunakan kategori dan cabang yang sudah tersedia terlebih dahulu.',
+                    );
+                    return;
+                  }
+                  Get.toNamed(
+                    '/mentoring-pilot',
+                    arguments: {'serviceId': controller.selectedCabang.value},
+                  );
+                },
+                icon: const Icon(Icons.rate_review_outlined),
+                label: const Text('Pilot Review Proposal Lomba · 30 menit'),
+              ),
+              const SizedBox(height: 12),
+            ],
             DiscoverySelectField(
               label: 'Kategori lomba',
               hint: 'Cari kategori lomba',

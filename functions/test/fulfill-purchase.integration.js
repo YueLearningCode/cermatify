@@ -70,11 +70,14 @@ test('only admin can advance paid order; completed service credits 85% once', as
   await fulfillPurchase(db, request);
   await assert.rejects(() => changePlayOrderStatus(db, 'alice', 'intent1', 'progress'));
   await changePlayOrderStatus(db, 'admin1', 'intent1', 'progress');
+  const originalApproval = (await db.doc('orders/intent1').get()).data().approvedAt;
+  assert.equal(Number.isFinite(originalApproval?.toMillis()), true);
   assert.equal((await db.doc('users/mentor1').get()).data().playAvailable, undefined);
   await Promise.all([changePlayOrderStatus(db, 'admin1', 'intent1', 'completed'), changePlayOrderStatus(db, 'admin1', 'intent1', 'completed')]);
   const user = (await db.doc('users/mentor1').get()).data();
   assert.equal(user.playAvailable, 63750);
   assert.equal(user.playPending, 0);
+  assert.equal((await db.doc('orders/intent1').get()).data().approvedAt.toMillis(), originalApproval.toMillis());
 });
 
 const withdrawal = { requestId: 'withdrawal_test_0001', nominal: 40000, namaRekening: 'Mentor', nomorRekening: '0123456789' };

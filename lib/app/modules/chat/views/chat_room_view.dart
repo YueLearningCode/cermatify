@@ -1,4 +1,5 @@
 import 'package:cermatify/app/data/models/chat_model.dart';
+import 'package:cermatify/app/data/models/chat_attachment.dart';
 import 'package:cermatify/app/data/models/mentor_model.dart';
 import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:cermatify/app/data/widgets/responsive_content.dart';
@@ -66,8 +67,14 @@ class _ChatRoomViewState extends State<ChatRoomView>
   }
 
   String get _displayName {
-    if (partnerName?.trim().isNotEmpty == true) return partnerName!.trim();
+    final resolved = controller.userNames[mentorId]?.trim();
+    if (resolved?.isNotEmpty == true) return resolved!;
     if (mentor?.name.trim().isNotEmpty == true) return mentor!.name.trim();
+    if (partnerName?.trim().isNotEmpty == true &&
+        partnerName != 'Mentor Cermatify' &&
+        partnerName != 'Mentor') {
+      return partnerName!.trim();
+    }
     return controller.getUserName(mentorId);
   }
 
@@ -179,14 +186,51 @@ class _ChatRoomViewState extends State<ChatRoomView>
               ),
               child: Column(
                 children: [
-                  ChatRoomHeader(
-                    displayName: _displayName,
-                    isAdmin: controller.isAdmin,
-                    imageUrl: mentor?.image,
-                    orderId: orderId,
-                    onBack: _goBack,
+                  Obx(
+                    () => ChatRoomHeader(
+                      displayName: _displayName,
+                      isAdmin: controller.isAdmin,
+                      imageUrl: mentor?.image,
+                      orderId: orderId,
+                      onBack: _goBack,
+                    ),
                   ),
                   Expanded(child: _buildMessages()),
+                  Obx(
+                    () => controller.temporaryAttachments
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 6,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Lampiran privat maksimal 50 MB. File terhapus setelah 48 jam; simpan salinan sebelum tenggat.',
+                                  style: TextStyle(fontSize: 11),
+                                ),
+                                if (controller.canRequestAttachmentExtension)
+                                  TextButton.icon(
+                                    key: const Key(
+                                      'request-attachment-extension',
+                                    ),
+                                    onPressed:
+                                        controller.isRequestingExtension.value
+                                        ? null
+                                        : controller.requestAttachmentExtension,
+                                    icon: const Icon(Icons.more_time, size: 16),
+                                    label: Text(
+                                      controller.isRequestingExtension.value
+                                          ? 'Mengirim permintaan...'
+                                          : 'Minta perpanjangan lampiran',
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   Obx(
                     () => controller.readStatusError.value.isEmpty
                         ? const SizedBox.shrink()
@@ -277,10 +321,19 @@ class _ChatRoomViewState extends State<ChatRoomView>
             return Column(
               children: [
                 if (showDate) _TodaySeparator(date: message.timestamp),
-                ChatMessageBubble(
-                  message: message,
-                  isMine: message.senderId == controller.currentUserId,
-                  partnerName: _displayName,
+                Obx(
+                  () => ChatMessageBubble(
+                    message: message,
+                    isMine: message.senderId == controller.currentUserId,
+                    partnerName: _displayName,
+                    onDownload: message.attachment == null
+                        ? null
+                        : () => controller.downloadAttachment(message),
+                    downloading: controller.downloadingAttachments.contains(
+                      message.id,
+                    ),
+                    now: controller.attachmentNow.value,
+                  ),
                 ),
                 if (message.senderId != controller.currentUserId)
                   Align(
@@ -305,6 +358,12 @@ class _ChatRoomViewState extends State<ChatRoomView>
       focusNode: controller.focusNode,
       compact: compact,
       isSending: controller.isSending.value,
+      attachment: controller.selectedAttachment.value,
+      isPickingAttachment: controller.isPickingAttachment.value,
+      attachmentHint: controller.attachmentHint,
+      uploadProgress: controller.attachmentUploadProgress.value,
+      onAttach: controller.pickAttachment,
+      onRemoveAttachment: () => controller.selectedAttachment.value = null,
       onSend: () => controller.sendMessage(mentorId, orderId: orderId),
     ),
   );
@@ -318,12 +377,24 @@ class ChatMessageComposer extends StatelessWidget {
     required this.compact,
     required this.isSending,
     required this.onSend,
+    this.attachment,
+    this.isPickingAttachment = false,
+    this.onAttach,
+    this.onRemoveAttachment,
+    this.attachmentHint = 'Lampiran privat (maksimal 700 KB)',
+    this.uploadProgress,
   });
   final TextEditingController textController;
   final FocusNode focusNode;
   final bool compact;
   final bool isSending;
   final VoidCallback onSend;
+  final SelectedChatAttachment? attachment;
+  final bool isPickingAttachment;
+  final VoidCallback? onAttach;
+  final VoidCallback? onRemoveAttachment;
+  final String attachmentHint;
+  final double? uploadProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -338,74 +409,128 @@ class ChatMessageComposer extends StatelessWidget {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (!compact) ...[
-            IconButton.filledTonal(
-              tooltip: 'Lampiran',
-              onPressed: () => Get.snackbar(
-                'Info',
-                'Fitur lampiran akan segera hadir',
-                snackPosition: SnackPosition.BOTTOM,
-              ),
-              icon: const Icon(Icons.attach_file_rounded),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: TextField(
-              key: const Key('chat-message-field'),
-              controller: textController,
-              focusNode: focusNode,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => onSend(),
-              style: GoogleFonts.poppins(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'Tulis pesan...',
-                hintStyle: GoogleFonts.poppins(
-                  color: AppColors.textLight,
-                  fontSize: 13,
-                ),
-                filled: true,
-                fillColor: AppColors.background,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
+          if (uploadProgress != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    uploadProgress! < 1
+                        ? 'Mengunggah ${(uploadProgress! * 100).round()}%'
+                        : 'Menyimpan lampiran secara privat...',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(
+                    value: uploadProgress! < 1 ? uploadProgress : null,
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: FilledButton(
-              key: const Key('send-chat-button'),
-              onPressed: isSending ? null : () => onSend(),
-              style: FilledButton.styleFrom(
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          if (attachment != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.insert_drive_file_outlined, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${attachment!.name} · ${(attachment!.bytes.length / 1024).ceil()} KB',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('remove-chat-attachment'),
+                    tooltip: 'Hapus lampiran',
+                    onPressed: isSending ? null : onRemoveAttachment,
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton(
+                key: const Key('attach-chat-file'),
+                tooltip: attachmentHint,
+                onPressed: isSending || isPickingAttachment ? null : onAttach,
+                icon: isPickingAttachment
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.attach_file_rounded),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: TextField(
+                  key: const Key('chat-message-field'),
+                  controller: textController,
+                  focusNode: focusNode,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: (_) => onSend(),
+                  style: GoogleFonts.poppins(fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Tulis pesan...',
+                    hintStyle: GoogleFonts.poppins(
+                      color: AppColors.textLight,
+                      fontSize: 13,
+                    ),
+                    filled: true,
+                    fillColor: AppColors.background,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
                 ),
               ),
-              child: isSending
-                  ? const SizedBox(
-                      width: 19,
-                      height: 19,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.surface,
-                      ),
-                    )
-                  : const Icon(Icons.send_rounded, size: 21),
-            ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: FilledButton(
+                  key: const Key('send-chat-button'),
+                  onPressed: isSending || isPickingAttachment
+                      ? null
+                      : () => onSend(),
+                  style: FilledButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: isSending
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.surface,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.send_rounded,
+                          size: 21,
+                          semanticLabel: 'Kirim pesan',
+                        ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -556,11 +681,17 @@ class ChatMessageBubble extends StatelessWidget {
     required this.message,
     required this.isMine,
     required this.partnerName,
+    this.onDownload,
+    this.downloading = false,
+    this.now,
   });
 
   final ChatMessage message;
   final bool isMine;
   final String partnerName;
+  final VoidCallback? onDownload;
+  final bool downloading;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -588,14 +719,23 @@ class ChatMessageBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  message.message,
-                  style: GoogleFonts.poppins(
-                    color: isMine ? AppColors.surface : AppColors.textPrimary,
-                    fontSize: 13,
-                    height: 1.45,
+                if (message.attachment != null)
+                  ChatAttachmentCard(
+                    attachment: message.attachment!,
+                    isMine: isMine,
+                    onDownload: onDownload,
+                    downloading: downloading,
+                    now: now,
                   ),
-                ),
+                if (message.message.isNotEmpty)
+                  Text(
+                    message.message,
+                    style: GoogleFonts.poppins(
+                      color: isMine ? AppColors.surface : AppColors.textPrimary,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
                 const SizedBox(height: 5),
                 Text(
                   DateFormat('HH:mm').format(message.timestamp.toLocal()),
@@ -611,6 +751,84 @@ class ChatMessageBubble extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class ChatAttachmentCard extends StatelessWidget {
+  const ChatAttachmentCard({
+    super.key,
+    required this.attachment,
+    required this.isMine,
+    this.onDownload,
+    this.downloading = false,
+    this.now,
+  });
+  final ChatAttachment attachment;
+  final bool isMine;
+  final VoidCallback? onDownload;
+  final bool downloading;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isMine ? Colors.white : AppColors.textPrimary;
+    final expired = attachment.expiredAt(now ?? DateTime.now());
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.insert_drive_file_outlined, color: color, size: 25),
+          const SizedBox(height: 4),
+          Text(
+            attachment.name,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            '${(attachment.sizeBytes / 1024).ceil()} KB · Lampiran privat',
+            style: TextStyle(color: color, fontSize: 10),
+          ),
+          if (attachment.isTemporary)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                expired
+                    ? 'Kedaluwarsa · file tidak dapat diunduh lagi'
+                    : 'Tersedia hingga ${DateFormat('d MMM HH:mm', 'id_ID').format(attachment.expiresAt!.toUtc().add(const Duration(hours: 7)))} WIB',
+                style: TextStyle(color: color, fontSize: 10),
+              ),
+            ),
+          TextButton.icon(
+            key: ValueKey('download-chat-attachment-${attachment.id}'),
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+            ),
+            onPressed: downloading || expired ? null : onDownload,
+            icon: downloading
+                ? SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: color,
+                    ),
+                  )
+                : const Icon(Icons.download_outlined, size: 18),
+            label: Text(
+              expired
+                  ? 'Kedaluwarsa'
+                  : downloading
+                  ? 'Mengunduh...'
+                  : 'Unduh',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

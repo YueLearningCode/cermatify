@@ -1,6 +1,30 @@
 # Deployment Flutter Web Cermatify
 
-## Deployment live terbaru - 8 November 2026
+## Deployment live terbaru - 3 Desember 2026
+
+Pemilik menyetujui publikasi preloader. Paket web release yang sudah diuji pada 2 Desember diterbitkan ke **https://cermatify.com** dan **https://cermatify.web.app** pada **3 Desember 2026 pukul 23.01 WIB**, versi Hosting **72b9b0af64706dc3**, menggantikan **d59752ed736fab54**. Sebanyak **68 file** masuk manifest deployment. Preflight memastikan source aplikasi/aset tidak lebih baru dari build yang diuji, tujuh font Poppins cocok dengan hash sumber, serta QRIS dan tujuan bantuan yang disetujui tetap ada.
+
+Rilis memuat preloader HTML sebelum Flutter siap, pesan pemuatan lama, informasi koneksi dan tombol Muat ulang, penanganan kegagalan startup, bootstrap inline, serta font Poppins lokal. Preloader dilepas setelah frame Flutter pertama tampil.
+
+Verifikasi setelah deployment: **18 artefak publik di dua domain** menghasilkan HTTP 200 dan SHA-256 identik dengan build lokal, termasuk HTML, JavaScript utama, versi, QRIS, halaman privasi/hapus akun dan font. **Lima skenario browser pada situs live lulus**: landing normal, halaman login beserta pengalihan tamu dari profil/admin, landing ponsel 390x844, main script ditunda hingga pesan pemuatan lama muncul, serta kegagalan main script dan pemulihan melalui Muat ulang dengan URL login tetap sama. Enam screenshot diperiksa. Pengujian memakai browser terpisah tanpa akun atau perubahan database; ini tidak menggantikan penerimaan login akun/transaksi nyata.
+
+Satu kunjungan baru pada browser pengujian mencatat first contentful paint sekitar **496 ms** dan frame Flutter pertama sekitar **2.766 ms**, tanpa request Poppins TTF eksternal atau request gagal. Ini pengamatan satu kunjungan pada jaringan pengujian, **bukan benchmark sebelum/sesudah**, bukan ukuran kecepatan pada semua jaringan, dan bukan bukti seluruh optimasi waktu muat telah selesai.
+
+Deployment hanya mencakup **Hosting**. Rules, Functions, billing, data produksi dan AAB Android tidak diubah. Metadata rilis sebelumnya disimpan untuk rujukan rollback Hosting tanpa memulihkan rules lama. Bukti: `build/web-startup-dec3/hosting-before.json`, `deployment-manifest.json`, `preflight.json`, `hosting-deploy.log`, `hosting-verification.json`, `live-browser-checks.json` dan screenshot terkait. Progres dicatat di `TODO_WEB.md`.
+
+## Perubahan startup lokal - diverifikasi 2 Desember 2026
+
+Preloader HTML, penanganan kegagalan startup dan font Poppins lokal disiapkan setelah deployment 30 November. Build release 2 Desember berhasil; 12 pemeriksaan komponen dan 5 skenario browser aplikasi terkompilasi lulus, termasuk SDK/renderer gagal serta Wasm rusak. Lihat `WEB_STARTUP.md` dan bagian startup pada `TODO_WEB.md` untuk bukti. Pada saat verifikasi 2 Desember perubahan masih lokal; paket tersebut kemudian dipublikasikan pada 3 Desember sebagaimana dicatat di atas. AAB Android +7 yang sudah diserahkan tidak dibangun ulang pada tugas startup ini.
+
+## Deployment sebelumnya - 30 November 2026
+
+Flutter Web **1.0.0+7** sudah terbit di **https://cermatify.com** dan **https://cermatify.web.app**. Deployment Hosting berhasil pada 09.44 WIB dengan 59 file dan versi **d59752ed736fab54**, menggantikan **e5a66bc5157be477**.
+
+Build memuat QRIS terbaru merchant CERMATIFY, NMID **ID1026635396645**, dan tujuan Chat admin ke akun bantuan **Admin Cermatify** yang disetujui pemilik. QR lama sudah dihapus dari paket web. Pemeriksaan 12 artefak publik pada dua domain membuktikan halaman utama, main.dart.js, version.json, gambar QR, privacy policy dan halaman hapus akun HTTP 200 dengan hash SHA-256 identik terhadap build lokal; build_number adalah 7.
+
+Perubahan ini mendapat persetujuan pemilik sebelum build/deploy. Deployment memakai `--only hosting`; konfigurasi rules, backend pembayaran dan billing mengikuti status sebelumnya. Pemeriksaan artefak publik tidak menggantikan pengujian chat atau pembayaran nyata. Analyzer bersih dan 251 tes Flutter lulus pada perubahan QR/chat. Bukti tersimpan di `build/qr-admin-nov28/web-build-nov30.log`, `hosting-deploy-nov30.log` dan `hosting-verification.json`. Progres dicatat pada `TODO_WEB.md`.
+
+## Deployment sebelumnya - 8 November 2026
 
 Build release utama terbaru sudah diterbitkan ke **https://cermatify.com** dan **https://cermatify.web.app**, versi Hosting **e5a66bc5157be477**. Verifikasi 8 November 2026 sekitar 10.14 WIB: halaman utama, main.dart.js, privacy policy dan halaman hapus akun di kedua domain HTTP 200 dan SHA-256 sesuai artefak lokal. Channel sementara nov8-review digunakan sebelum cutover dan berlaku 1 hari.
 

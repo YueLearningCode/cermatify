@@ -1,0 +1,11 @@
+{
+  "functions": {"source":"functions/pilot","codebase":"mentoring-pilot-local","runtime":"nodejs22"},
+  "firestore": {"rules":"pilot/firestore.rules"},
+  "emulators": {
+    "auth":{"host":"127.0.0.1","port":9099},
+    "functions":{"host":"127.0.0.1","port":5001},
+    "firestore":{"host":"127.0.0.1","port":8080},
+    "ui":{"enabled":false},
+    "singleProjectMode":true
+  }
+}

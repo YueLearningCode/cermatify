@@ -122,7 +122,7 @@ class _DetailMentorViewState extends State<DetailMentorView> {
             : Get.put(ChatController());
         await chat.createOrGetChatRoom(mentorId: mentor.id, orderId: orderId);
         Get.toNamed(
-          Routes.chatRoom(mentor.id),
+          Routes.chatRoom(mentor.id, orderId: orderId),
           arguments: {'orderId': orderId, 'partnerName': mentor.name},
         );
         return;

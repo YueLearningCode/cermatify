@@ -4,6 +4,7 @@ import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:cermatify/app/data/theme/app_formats.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'payment_qr_code.dart';
 
 class PaymentQrCard extends StatelessWidget {
   const PaymentQrCard({
@@ -43,22 +44,7 @@ class PaymentQrCard extends StatelessWidget {
             _SummaryRow(label: 'Mentor', value: partnerName!),
           ],
           const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(15),
-            child: ColoredBox(
-              color: AppColors.surface,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 210),
-                child: AspectRatio(
-                  aspectRatio: 1.35,
-                  child: Image.asset(
-                    'assets/images/qrqris.jpeg',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const Center(child: PaymentQrCode()),
           const SizedBox(height: 13),
           Row(
             children: [
@@ -69,12 +55,15 @@ class PaymentQrCard extends StatelessWidget {
                   fontSize: 11,
                 ),
               ),
-              const Spacer(),
-              Text(
-                AppFormats.hargaPendek(amount),
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  AppFormats.hargaPendek(amount),
+                  textAlign: TextAlign.end,
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],

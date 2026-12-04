@@ -1,6 +1,8 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:get/get.dart';
+import '../data/services/mentoring_pilot_config.dart';
+import '../modules/mentoring_pilot/mentoring_pilot_view.dart';
 import '../modules/legal/views/legal_view.dart';
 import '../modules/moderation/views/admin_moderation_view.dart';
 
@@ -63,6 +65,16 @@ class AppPages {
   );
 
   static final routes = [
+    if (MentoringPilotConfig.available)
+      GetPage(
+        name: '/mentoring-pilot',
+        page: () => MentoringPilotView(
+          initialServiceId: Get.arguments is Map
+              ? (Get.arguments as Map)['serviceId'] as String?
+              : null,
+        ),
+        middlewares: [AuthenticatedMiddleware()],
+      ),
     GetPage(
       name: _Paths.ADMIN_MODERATION,
       page: () => const AdminModerationView(),
@@ -236,7 +248,7 @@ class AppPages {
             : const <String, dynamic>{};
         return ChatRoomView(
           mentorId: Get.parameters['partnerId'] ?? '',
-          orderId: data['orderId'] as String?,
+          orderId: Get.parameters['orderId'] ?? data['orderId'] as String?,
           partnerName: data['partnerName'] as String?,
         );
       },

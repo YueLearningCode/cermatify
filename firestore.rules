@@ -311,6 +311,16 @@ service cloud.firestore {
     }
 
     match /chatRooms/{roomId} {
+      function matchesOrderParticipants(room, orderId) {
+        let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+        return room.users.size() == 2 && room.users[0] != room.users[1] &&
+            order.userId != order.mentorId && order.mentorId != 'system' &&
+            order.userId in room.users && order.mentorId in room.users;
+      }
+      function validOrderRoom(room) {
+        let orderId = room.get('orderId', '');
+        return orderId == '' || (orderId is string && matchesOrderParticipants(room, orderId));
+      }
       function isRoomMember() {
         return signedIn() && request.auth.uid in resource.data.users;
       }
@@ -322,9 +332,11 @@ service cloud.firestore {
           request.resource.data.users.size() == 2 &&
           request.auth.uid in request.resource.data.users &&
           request.resource.data.roomId == roomId &&
+          validOrderRoom(request.resource.data) &&
           canContact(request.resource.data.users[0], request.resource.data.users[1]);
       allow update: if (
         isRoomMember() &&
+        validOrderRoom(resource.data) &&
         canContact(resource.data.users[0], resource.data.users[1]) &&
         request.resource.data.users == resource.data.users &&
         request.resource.data.roomId == resource.data.roomId &&
@@ -342,18 +354,31 @@ service cloud.firestore {
           return signedIn() && request.auth.uid in parentRoom().data.users;
         }
 
-        allow read: if isAdmin() || isParentRoomMember();
+        function attachmentMatchesFile(data) {
+          let file = getAfter(/databases/$(database)/documents/chatRooms/$(roomId)/attachments/$(messageId)).data;
+          return data.attachment is map && data.attachment.id == messageId &&
+            file.metadata == data.attachment && file.senderId == data.senderId &&
+            file.receiverId == data.receiverId && file.createdAt == request.time;
+        }
+        function validAttachment() {
+          return !request.resource.data.keys().hasAny(['attachment']) ||
+              attachmentMatchesFile(request.resource.data);
+        }
+
+        allow read: if isAdmin() || (isParentRoomMember() && validOrderRoom(parentRoom().data));
         allow create: if isParentRoomMember() &&
             acceptedPolicy() &&
+            validOrderRoom(parentRoom().data) &&
             canContact(request.auth.uid, request.resource.data.receiverId) &&
-            request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'message', 'timestamp', 'localTime', 'readAt']) &&
+            request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'message', 'timestamp', 'localTime', 'readAt', 'attachment']) &&
             request.resource.data.timestamp == request.time &&
             request.resource.data.senderId == request.auth.uid &&
             request.resource.data.receiverId in parentRoom().data.users &&
             request.resource.data.receiverId != request.auth.uid &&
             request.resource.data.get('readAt', null) == null &&
             request.resource.data.message is string &&
-            request.resource.data.message.size() > 0 &&
+            (request.resource.data.message.size() > 0 || request.resource.data.keys().hasAny(['attachment'])) &&
+            validAttachment() &&
             request.resource.data.message.size() <= 4000;
         allow update: if isParentRoomMember() &&
             resource.data.receiverId == request.auth.uid &&
@@ -362,6 +387,47 @@ service cloud.firestore {
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']) &&
             request.resource.data.readAt == request.time;
         allow delete: if false;
+      }
+
+      match /attachments/{attachmentId} {
+        function room() {
+          return get(/databases/$(database)/documents/chatRooms/$(roomId)).data;
+        }
+        function member() {
+          return signedIn() && activeAccount(request.auth.uid) && request.auth.uid in room().users;
+        }
+        function validMetadata(metadata) {
+          return metadata is map &&
+              metadata.keys().hasOnly(['id', 'name', 'mimeType', 'sizeBytes']) &&
+              metadata.id == attachmentId && metadata.name is string &&
+              metadata.name.size() <= 120 &&
+              metadata.name.matches('[a-zA-Z0-9._ -]+[.](pdf|docx|jpg|jpeg|png|txt)') &&
+              metadata.sizeBytes is int && metadata.sizeBytes > 0 && metadata.sizeBytes <= 716800 && (
+                (metadata.mimeType == 'application/pdf' && metadata.name.matches('.*[.]pdf')) ||
+                (metadata.mimeType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' && metadata.name.matches('.*[.]docx')) ||
+                (metadata.mimeType == 'image/jpeg' && metadata.name.matches('.*[.](jpg|jpeg)')) ||
+                (metadata.mimeType == 'image/png' && metadata.name.matches('.*[.]png')) ||
+                (metadata.mimeType == 'text/plain' && metadata.name.matches('.*[.]txt'))
+              );
+        }
+        function validFile() {
+          let data = request.resource.data;
+          let message = getAfter(/databases/$(database)/documents/chatRooms/$(roomId)/messages/$(attachmentId)).data;
+          return data.keys().hasOnly(['metadata', 'senderId', 'receiverId', 'createdAt', 'bytes']) &&
+              validMetadata(data.metadata) && data.bytes is bytes &&
+              data.bytes.size() == data.metadata.sizeBytes &&
+              data.senderId == request.auth.uid && data.receiverId != request.auth.uid &&
+              data.receiverId in room().users && data.createdAt == request.time &&
+              message.attachment == data.metadata && message.timestamp == request.time &&
+              message.senderId == data.senderId && message.receiverId == data.receiverId;
+        }
+        // Bytes are fetched by known message ID only, never streamed/listed or
+        // exposed through a reusable public download token.
+        allow get: if isAdmin() || (member() && validOrderRoom(room()));
+        allow list: if false;
+        allow create: if member() && acceptedPolicy() && validOrderRoom(room()) &&
+            canContact(request.auth.uid, request.resource.data.receiverId) && validFile();
+        allow update, delete: if false;
       }
     }
 

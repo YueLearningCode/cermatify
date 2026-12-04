@@ -5,6 +5,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cermatify/app/data/models/chat_model.dart';
 import 'package:cermatify/app/data/services/session_state.dart';
+import 'package:cermatify/app/data/services/order_chat_identity.dart';
+import 'package:cermatify/app/data/models/chat_attachment.dart';
+import 'package:cermatify/app/data/services/chat_attachment_files.dart';
+import 'package:cermatify/app/data/services/temporary_attachment_api.dart';
+import 'package:cermatify/app/data/services/temporary_attachment_config.dart';
 import '../../home/controllers/home_controller.dart';
 
 class ChatContact {
@@ -22,6 +27,9 @@ class ChatContact {
 }
 
 class ChatController extends GetxController {
+  ChatController({ChatAttachmentFiles? attachmentFiles})
+    : _attachmentFiles = attachmentFiles ?? ChatAttachmentFiles();
+  final ChatAttachmentFiles _attachmentFiles;
   final TextEditingController searchController = TextEditingController();
   final TextEditingController messageController = TextEditingController();
   final ScrollController scrollController = ScrollController();
@@ -36,6 +44,139 @@ class ChatController extends GetxController {
   final isSearching = false.obs;
   final isTyping = false.obs;
   final isSending = false.obs;
+  final isPickingAttachment = false.obs;
+  final selectedAttachment = Rxn<SelectedChatAttachment>();
+  final downloadingAttachments = <String>{}.obs;
+  final attachmentUploadProgress = Rxn<double>();
+  final attachmentNow = DateTime.now().obs;
+  final isRequestingExtension = false.obs;
+  Timer? _attachmentTimer;
+  final _activeOrderId = Rxn<String>();
+  String? _uploadRequestId;
+  String? _uploadRequestKey;
+  final _temporaryApi = TemporaryAttachmentApi();
+  bool get temporaryAttachments {
+    final orderId = _activeOrderId.value;
+    return TemporaryAttachmentConfig.available && orderId?.isNotEmpty == true;
+  }
+
+  bool get canRequestAttachmentExtension =>
+      temporaryAttachments && SessionState.role == 'customer';
+  String get attachmentHint => temporaryAttachments
+      ? 'Lampiran privat · maksimal 50 MB · terhapus setelah 48 jam'
+      : 'Lampiran privat (maksimal 700 KB)';
+
+  Future<void> requestAttachmentExtension() async {
+    final room = _activeRoomId;
+    if (!canRequestAttachmentExtension ||
+        room == null ||
+        isRequestingExtension.value) {
+      return;
+    }
+    isRequestingExtension.value = true;
+    try {
+      await _temporaryApi.requestExtension(room);
+      Get.snackbar(
+        'Permintaan terkirim',
+        'Admin akan meninjau perpanjangan. Timer berubah setelah disetujui, selama file masih aktif.',
+      );
+    } on TemporaryAttachmentException catch (error) {
+      Get.snackbar('Perpanjangan belum dapat diminta', error.message);
+    } finally {
+      if (!isClosed) isRequestingExtension.value = false;
+    }
+  }
+
+  Future<void> pickAttachment() async {
+    if (isPickingAttachment.value || isSending.value) return;
+    final userId = currentUserId;
+    final roomId = _activeRoomId;
+    isPickingAttachment.value = true;
+    try {
+      final file = await _attachmentFiles.pick(
+        maxSizeBytes: temporaryAttachments
+            ? TemporaryAttachmentConfig.maxSizeBytes
+            : ChatAttachment.maxSizeBytes,
+      );
+      if (!isClosed &&
+          currentUserId == userId &&
+          _activeRoomId == roomId &&
+          file != null) {
+        selectedAttachment.value = file;
+        _uploadRequestId = null;
+        _uploadRequestKey = null;
+      }
+    } on FormatException catch (error) {
+      Get.snackbar('Lampiran tidak valid', error.message);
+    } catch (_) {
+      Get.snackbar('Lampiran belum dapat dibuka', 'Coba pilih file kembali.');
+    } finally {
+      if (!isClosed) isPickingAttachment.value = false;
+    }
+  }
+
+  Future<void> downloadAttachment(ChatMessage message) async {
+    final attachment = message.attachment;
+    final roomId = _activeRoomId;
+    final userId = currentUserId;
+    if (attachment == null ||
+        roomId == null ||
+        attachment.id != message.id ||
+        downloadingAttachments.contains(message.id)) {
+      return;
+    }
+    downloadingAttachments.add(message.id);
+    try {
+      if (attachment.isTemporary) {
+        if (!TemporaryAttachmentConfig.available) {
+          throw const TemporaryAttachmentException(
+            'Penyimpanan sementara belum aktif pada versi ini.',
+          );
+        }
+        final bytes = await _temporaryApi.download(roomId, attachment);
+        if (!isClosed && _activeRoomId == roomId && currentUserId == userId) {
+          await _attachmentFiles.save(attachment, bytes);
+        }
+        return;
+      }
+      final file = await _firestore
+          .collection('chatRooms')
+          .doc(roomId)
+          .collection('attachments')
+          .doc(attachment.id)
+          .get(const GetOptions(source: Source.server));
+      if (isClosed || _activeRoomId != roomId || currentUserId != userId) {
+        return;
+      }
+      final data = file.data();
+      final content = data?['bytes'];
+      final storedMetadata = data?['metadata'] is Map
+          ? ChatAttachment.fromJson(
+              Map<String, dynamic>.from(data!['metadata'] as Map),
+            )
+          : null;
+      if (content is! Blob ||
+          content.bytes.length != attachment.sizeBytes ||
+          storedMetadata?.id != attachment.id ||
+          storedMetadata?.name != attachment.name ||
+          storedMetadata?.mimeType != attachment.mimeType ||
+          storedMetadata?.sizeBytes != attachment.sizeBytes) {
+        throw StateError('Lampiran tidak sesuai pesan.');
+      }
+      SelectedChatAttachment.validate(attachment.name, content.bytes);
+      await _attachmentFiles.save(attachment, content.bytes);
+    } on TemporaryAttachmentException catch (error) {
+      Get.snackbar('Lampiran tidak dapat diunduh', error.message);
+    } catch (_) {
+      Get.snackbar(
+        'Lampiran gagal diunduh',
+        'Periksa koneksi dan akses percakapan, lalu coba lagi.',
+      );
+    } finally {
+      if (!isClosed) downloadingAttachments.remove(message.id);
+    }
+  }
+
   final isLoadingChats = true.obs;
   final isLoadingContacts = false.obs;
   final isLoadingMessages = false.obs;
@@ -51,7 +192,28 @@ class ChatController extends GetxController {
   // Cache of userId -> display name
   final RxMap<String, String> userNames = <String, String>{}.obs;
   String getUserName(String userId) =>
-      userNames[userId] ?? (isAdmin ? 'Pengguna Cermatify' : 'Mentor');
+      userNames[userId] ?? 'Nama pengguna belum tersedia';
+
+  Future<void> refreshPartnerName(String partnerId) async {
+    final userId = currentUserId;
+    try {
+      final profile = await _firestore
+          .collection('publicProfiles')
+          .doc(partnerId)
+          .get();
+      if (currentUserId != userId || isClosed) return;
+      final data = profile.data();
+      for (final field in const ['nama', 'namaLengkap', 'name']) {
+        final name = data?[field]?.toString().trim() ?? '';
+        if (name.isNotEmpty) {
+          userNames[partnerId] = name;
+          return;
+        }
+      }
+    } catch (_) {
+      // Do not replace a previously resolved identity with a generic label.
+    }
+  }
 
   Future<void> ensureSignedIn() async {
     if (_auth.currentUser == null) {
@@ -73,6 +235,11 @@ class ChatController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (TemporaryAttachmentConfig.available) {
+      _attachmentTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (!isClosed) attachmentNow.value = DateTime.now();
+      });
+    }
     searchController.addListener(_filterChats);
     _chatUserId = currentUserId;
     _authSubscription = _auth.authStateChanges().listen((user) {
@@ -120,6 +287,7 @@ class ChatController extends GetxController {
 
   @override
   void onClose() {
+    _attachmentTimer?.cancel();
     searchController.removeListener(_filterChats);
     searchController.dispose();
     messageController.dispose();
@@ -210,9 +378,12 @@ class ChatController extends GetxController {
   void closeMessages() {
     _roomVisible = false;
     _activeRoomId = null;
+    _activeOrderId.value = null;
     _messagesSubscription?.cancel();
     _messagesSubscription = null;
     chatMessages.clear();
+    selectedAttachment.value = null;
+    messageController.clear();
     _readMessageIds.clear();
   }
 
@@ -479,24 +650,7 @@ class ChatController extends GetxController {
         .where((id) => id.isNotEmpty && !userNames.containsKey(id))
         .toSet();
     for (final userId in idsToFetch) {
-      try {
-        final doc = await _firestore
-            .collection('publicProfiles')
-            .doc(userId)
-            .get();
-        if (doc.exists) {
-          final data = doc.data();
-          final String displayName =
-              (data?['nama'] as String?) ??
-              (data?['name'] as String?) ??
-              (isAdmin ? 'Pengguna Cermatify' : 'Mentor');
-          userNames[userId] = displayName;
-        } else {
-          userNames[userId] = isAdmin ? 'Pengguna Cermatify' : 'Mentor';
-        }
-      } catch (_) {
-        userNames[userId] = isAdmin ? 'Pengguna Cermatify' : 'Mentor';
-      }
+      await refreshPartnerName(userId);
     }
     _applySearchFilter();
   }
@@ -530,12 +684,16 @@ class ChatController extends GetxController {
       return;
     }
     _activeRoomId = roomId;
+    _activeOrderId.value = orderId;
+    selectedAttachment.value = null;
+    messageController.clear();
     _readMessageIds.clear();
     isLoadingMessages.value = true;
     messageLoadError.value = '';
     chatMessages.clear();
     try {
       await createOrGetChatRoom(mentorId: mentorId, orderId: orderId);
+      await refreshPartnerName(mentorId);
     } catch (_) {
       if (_activeRoomId == roomId && !isClosed) {
         isLoadingMessages.value = false;
@@ -571,6 +729,11 @@ class ChatController extends GetxController {
                     (data['timestamp'] as Timestamp?)?.toDate() ??
                     DateTime.now(),
                 readAt: (data['readAt'] as Timestamp?)?.toDate(),
+                attachment: data['attachment'] is Map
+                    ? ChatAttachment.fromJson(
+                        Map<String, dynamic>.from(data['attachment'] as Map),
+                      )
+                    : null,
               );
             }).toList();
             chatMessages.value = msgs;
@@ -607,7 +770,12 @@ class ChatController extends GetxController {
   }
 
   Future<void> sendMessage(String mentorId, {String? orderId}) async {
-    if (isSending.value || messageController.text.trim().isEmpty) return;
+    if (isSending.value ||
+        isPickingAttachment.value ||
+        (messageController.text.trim().isEmpty &&
+            selectedAttachment.value == null)) {
+      return;
+    }
     if (mentorId.isEmpty ||
         mentorId == currentUserId ||
         currentUserId.isEmpty) {
@@ -615,6 +783,9 @@ class ChatController extends GetxController {
     }
 
     final messageText = messageController.text.trim();
+    final attachment = selectedAttachment.value;
+    final sendingUserId = currentUserId;
+    final sendingRoomId = buildRoomId(mentorId, orderId: orderId);
     if (messageText.length > 4000) {
       Get.snackbar(
         'Pesan terlalu panjang',
@@ -630,11 +801,46 @@ class ChatController extends GetxController {
         mentorId: mentorId,
         orderId: orderId,
       );
+      if (currentUserId != sendingUserId || _activeRoomId != sendingRoomId) {
+        throw StateError('Percakapan telah berubah.');
+      }
       final roomRef = _firestore.collection('chatRooms').doc(roomId);
+      if (attachment != null && temporaryAttachments) {
+        final key =
+            '$sendingUserId/$roomId/${identityHashCode(attachment)}/$messageText';
+        if (_uploadRequestKey != key) {
+          _uploadRequestKey = key;
+          _uploadRequestId = roomRef.collection('messages').doc().id;
+        }
+        attachmentUploadProgress.value = 0;
+        await _temporaryApi.upload(
+          roomId: roomId,
+          requestId: _uploadRequestId!,
+          attachment: attachment,
+          message: messageText,
+          onProgress: (progress) {
+            if (!isClosed &&
+                currentUserId == sendingUserId &&
+                _activeRoomId == sendingRoomId) {
+              attachmentUploadProgress.value = progress;
+            }
+          },
+        );
+        if (!isClosed &&
+            currentUserId == sendingUserId &&
+            _activeRoomId == sendingRoomId) {
+          selectedAttachment.value = null;
+          _uploadRequestId = null;
+          _uploadRequestKey = null;
+        }
+        return;
+      }
       final batch = _firestore.batch();
       batch.set(roomRef, {
         'updatedAt': FieldValue.serverTimestamp(),
-        'lastMessage': messageText,
+        'lastMessage': attachment == null
+            ? messageText
+            : 'Lampiran: ${attachment.name}',
         'lastSenderId': currentUserId,
       }, SetOptions(merge: true));
 
@@ -647,20 +853,39 @@ class ChatController extends GetxController {
         'timestamp': FieldValue.serverTimestamp(),
         'localTime': now.toIso8601String(),
         'readAt': null,
+        if (attachment != null)
+          'attachment': attachment.metadata(msgRef.id).toJson(),
       });
+      if (attachment != null) {
+        batch.set(roomRef.collection('attachments').doc(msgRef.id), {
+          'metadata': attachment.metadata(msgRef.id).toJson(),
+          'senderId': sendingUserId,
+          'receiverId': mentorId,
+          'createdAt': FieldValue.serverTimestamp(),
+          'bytes': Blob(attachment.bytes),
+        });
+      }
       await batch.commit();
+      if (currentUserId == sendingUserId && _activeRoomId == sendingRoomId) {
+        selectedAttachment.value = null;
+      }
 
       Future.delayed(const Duration(milliseconds: 100), scrollToBottom);
-    } catch (_) {
-      if (messageController.text.isEmpty) {
+    } catch (error) {
+      if (currentUserId == sendingUserId &&
+          _activeRoomId == sendingRoomId &&
+          messageController.text.isEmpty) {
         messageController.text = messageText;
       }
       Get.snackbar(
         'Pesan gagal dikirim',
-        'Periksa koneksi dan status akun. Pesan tidak dapat dikirim jika ada blokir pengguna.',
+        error is TemporaryAttachmentException
+            ? error.message
+            : 'Periksa koneksi dan status akun. Pesan tidak dapat dikirim jika ada blokir pengguna.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
+      attachmentUploadProgress.value = null;
       isSending.value = false;
     }
   }
@@ -685,6 +910,13 @@ class ChatController extends GetxController {
       throw StateError('Penerima chat tidak valid.');
     }
     final String userId = currentUserId;
+    if (orderId?.isNotEmpty == true) {
+      final order = await _firestore.collection('orders').doc(orderId).get();
+      if (!order.exists ||
+          orderChatPartner(order.data()!, userId) != mentorId) {
+        throw StateError('Mentor chat tidak sesuai dengan order.');
+      }
+    }
     final String roomId = buildRoomId(mentorId, orderId: orderId);
 
     final DocumentReference<Map<String, dynamic>> roomRef = _firestore
@@ -697,7 +929,10 @@ class ChatController extends GetxController {
       final existing = await roomRef.get();
       if (existing.exists) {
         final members = existing.data()?['users'] as List<dynamic>? ?? [];
-        if (!members.contains(userId) || !members.contains(mentorId)) {
+        if (members.length != 2 ||
+            !members.contains(userId) ||
+            !members.contains(mentorId) ||
+            (existing.data()?['orderId'] ?? '') != (orderId ?? '')) {
           throw StateError('Percakapan tidak sesuai.');
         }
         return roomId;

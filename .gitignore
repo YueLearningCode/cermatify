@@ -46,6 +46,9 @@ app.*.map.json
 /android/.kotlin/
 
 # Local environment and credentials
+.local/
+client_secret*.json
+oauth-client*.json
 .env
 .env.*
 !.env.example

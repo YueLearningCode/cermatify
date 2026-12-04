@@ -255,6 +255,9 @@ class AdminOrdersController extends GetxController {
           transaction.update(orderReference, {
             'status': newStatus,
             'updatedAt': FieldValue.serverTimestamp(),
+            if (['progress', 'approved'].contains(newStatus) &&
+                !data.containsKey('approvedAt'))
+              'approvedAt': FieldValue.serverTimestamp(),
           });
           if (isFirstApproval) {
             transaction.update(_firestore.collection('users').doc(mentorId), {

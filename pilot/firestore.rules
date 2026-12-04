@@ -1,0 +1,460 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function publicProfileData(userId, source) {
+      let mentor = source.get('role', 'customer') == 'mentor';
+      return {
+        'id': userId,
+        'nama': source.get('nama', source.get('namaLengkap', 'Pengguna Cermatify')),
+        'image': source.get('image', ''),
+        'role': source.get('role', 'customer'),
+        'status': source.get('status', 'inactive'),
+        'accountStatus': source.get('accountStatus', 'active'),
+        'verificationStatus': mentor ? source.get('verificationStatus', 'pending') : '',
+        'kampus': mentor ? source.get('kampus', '') : '',
+        'jurusan': mentor ? source.get('jurusan', '') : '',
+        'layanan': mentor ? source.get('layanan', []) : [],
+        'linkedin': mentor ? source.get('linkedin', '') : '',
+        'bio': mentor ? source.get('bio', '') : '',
+        'rating': mentor ? source.get('rating', 0) : 0,
+        'totalSessions': mentor ? source.get('totalSessions', 0) : 0
+      };
+    }
+
+    function publicProfileSynced(userId) {
+      return getAfter(/databases/$(database)/documents/publicProfiles/$(userId)).data ==
+          publicProfileData(userId, request.resource.data);
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if signedIn() && activeAccount(request.auth.uid);
+      // Customers are reachable by known ID for chat, not as a browseable directory.
+      allow list: if isAdmin() || (signedIn() && activeAccount(request.auth.uid) &&
+          resource.data.role in ['mentor', 'admin']);
+      allow create, update: if (isOwner(userId) || isAdmin()) &&
+          request.resource.data == publicProfileData(userId,
+            getAfter(/databases/$(database)/documents/users/$(userId)).data);
+      allow delete: if isAdmin() && !existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+          currentUser().data.role == 'admin' &&
+          activeAccount(request.auth.uid);
+    }
+
+    function activeAccount(userId) {
+      let profile = get(/databases/$(database)/documents/users/$(userId)).data;
+      return profile.status == 'active' && profile.get('accountStatus', 'active') != 'disabled';
+    }
+
+    function acceptedPolicy() {
+      return currentUser().data.get('adultConfirmed', false) == true &&
+          currentUser().data.get('termsVersion', '') == '2026-11-01' &&
+          currentUser().data.termsAcceptedAt is timestamp;
+    }
+
+    function canContact(first, second) {
+      return first != second && activeAccount(first) && activeAccount(second) &&
+          !exists(/databases/$(database)/documents/userBlocks/$(first)/blocked/$(second)) &&
+          !exists(/databases/$(database)/documents/userBlocks/$(second)/blocked/$(first));
+    }
+
+    match /userBlocks/{userId}/blocked/{targetId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && activeAccount(userId) && userId != targetId &&
+          exists(/databases/$(database)/documents/users/$(targetId)) &&
+          request.resource.data.keys().hasOnly(['createdAt']) &&
+          request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /moderationReports/{reportId} {
+      function reportedRoom() {
+        return get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data;
+      }
+      function validMessageReference() {
+        return request.resource.data.messageId == '' ||
+            get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.senderId == request.resource.data.targetId;
+      }
+      allow read: if isAdmin() || (signedIn() && resource.data.reporterId == request.auth.uid);
+      allow create: if signedIn() && activeAccount(request.auth.uid) && acceptedPolicy() &&
+          request.resource.data.keys().hasOnly([
+            'reporterId', 'targetId', 'roomId', 'messageId', 'reason', 'details', 'status', 'createdAt'
+          ]) &&
+          request.resource.data.reporterId == request.auth.uid &&
+          request.resource.data.targetId != request.auth.uid &&
+          request.auth.uid in reportedRoom().users &&
+          request.resource.data.targetId in reportedRoom().users &&
+          request.resource.data.messageId is string && validMessageReference() &&
+          request.resource.data.reason in ['Pelecehan atau ancaman', 'Penipuan', 'Spam', 'Konten tidak pantas', 'Lainnya'] &&
+          request.resource.data.details is string && request.resource.data.details.size() <= 2000 &&
+          request.resource.data.status == 'open' && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes', 'reviewedBy', 'updatedAt']) &&
+          request.resource.data.status in ['reviewing', 'resolved', 'dismissed'] &&
+          request.resource.data.notes is string && request.resource.data.notes.size() > 0 &&
+          request.resource.data.notes.size() <= 2000 &&
+          request.resource.data.reviewedBy == request.auth.uid &&
+          request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    function validNewUser(userId) {
+      return isOwner(userId) &&
+          request.resource.data.id == userId &&
+          request.resource.data.email == request.auth.token.email &&
+          request.resource.data.role in ['customer', 'mentor'] &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.adultConfirmed == true &&
+          request.resource.data.termsVersion == '2026-11-01' &&
+          request.resource.data.termsAcceptedAt == request.time &&
+          request.resource.data.get('saldo', 0) == 0 &&
+          request.resource.data.keys().hasOnly([
+            'id',
+            'nama',
+            'email',
+            'noTelp',
+            'kampus',
+            'kampusId',
+            'jurusan',
+            'jurusanId',
+            'semester',
+            'image',
+            'role',
+            'status',
+            'createdAt',
+            'adultConfirmed',
+            'termsVersion',
+            'termsAcceptedAt',
+            'mentorRole',
+            'layanan',
+            'layananIds',
+            'linkedin',
+            'verificationStatus'
+          ]) &&
+          (
+            request.resource.data.role == 'customer' ||
+            request.resource.data.verificationStatus == 'pending'
+          );
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if validNewUser(userId) && publicProfileSynced(userId);
+      allow update: if (isAdmin() || (
+        isOwner(userId) && activeAccount(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nama',
+          'noTelp',
+          'kampus',
+          'kampusId',
+          'jurusan',
+          'jurusanId',
+          'semester',
+          'image',
+          'mentorRole',
+          'layanan',
+          'layananIds',
+          'linkedin',
+          'updatedAt'
+        ])
+      ) || (
+        isOwner(userId) && activeAccount(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'adultConfirmed', 'termsVersion', 'termsAcceptedAt'
+        ]) && request.resource.data.adultConfirmed == true &&
+        request.resource.data.termsVersion == '2026-11-01' &&
+        request.resource.data.termsAcceptedAt == request.time
+      )) && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'nama', 'namaLengkap', 'image', 'role', 'status', 'accountStatus',
+          'verificationStatus', 'kampus', 'jurusan', 'layanan', 'linkedin',
+          'bio', 'rating', 'totalSessions'
+        ]) || publicProfileSynced(userId)
+      );
+      allow delete: if isAdmin() && !existsAfter(/databases/$(database)/documents/publicProfiles/$(userId));
+    }
+
+    match /kampus/{documentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /jurusan/{documentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /competitionCategories/{categoryId} {
+      function validCategory() {
+        return request.resource.data.keys().hasOnly(['name', 'active', 'createdAt', 'updatedAt']) &&
+            request.resource.data.name is string && request.resource.data.name.size() > 0 &&
+            request.resource.data.name.size() <= 100 && request.resource.data.active is bool;
+      }
+      allow read: if true;
+      allow create: if isAdmin() && validCategory() &&
+          request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && validCategory() &&
+          request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time;
+      // Archive instead of deleting a category referenced by existing services.
+      allow delete: if false;
+    }
+
+    match /layanan/{documentId} {
+      function validCompetitionCategory() {
+        let categoryId = request.resource.data.get('competitionCategoryId', '');
+        return categoryId is string && (categoryId == '' || (
+          request.resource.data.type == 'complink' && (
+            (resource != null && categoryId == resource.data.get('competitionCategoryId', '')) ||
+            (exists(/databases/$(database)/documents/competitionCategories/$(categoryId)) &&
+             get(/databases/$(database)/documents/competitionCategories/$(categoryId)).data.active == true)
+          )
+        ));
+      }
+      allow read: if true;
+      allow create, update: if isAdmin() && validCompetitionCategory();
+      allow delete: if isAdmin();
+    }
+
+    match /data_diri/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isAdmin() || (isOwner(userId) && activeAccount(userId) && acceptedPolicy());
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      function isValidServicePrice() {
+        return (
+          request.resource.data.layananId == 'kuesioner' &&
+          request.resource.data.price == 25000
+        ) || (
+          exists(/databases/$(database)/documents/layanan/$(request.resource.data.layananId)) &&
+          request.resource.data.price ==
+              get(/databases/$(database)/documents/layanan/$(request.resource.data.layananId)).data.harga
+        );
+      }
+
+      allow read: if isAdmin() || (
+        signedIn() &&
+        (resource.data.userId == request.auth.uid ||
+          resource.data.mentorId == request.auth.uid)
+      );
+      allow create: if signedIn() &&
+          activeAccount(request.auth.uid) && acceptedPolicy() &&
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.status == 'waiting verification' &&
+          request.resource.data.price is int &&
+          request.resource.data.price > 0 &&
+          isValidServicePrice() &&
+          request.resource.data.keys().hasOnly([
+            'userId',
+            'mentorId',
+            'layananId',
+            'layananType',
+            'price',
+            'paymentProofUrl',
+            'status',
+            'createdAt',
+            'updatedAt'
+          ]) &&
+          request.resource.data.paymentProofUrl is string &&
+          request.resource.data.paymentProofUrl.matches(
+            'https://res.cloudinary.com/(dvxsmpz3m|rgovyuw1)/.*'
+          );
+      allow update, delete: if isAdmin() &&
+          resource.data.get('billingProvider', '') != 'google_play';
+    }
+
+    match /kuesioners/{kuesionerId} {
+      allow read: if isAdmin() || (
+        signedIn() &&
+        (resource.data.userId == request.auth.uid ||
+          resource.data.status == 'approved')
+      );
+      allow create: if signedIn() &&
+          activeAccount(request.auth.uid) && acceptedPolicy() &&
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.status == 'waiting verification' &&
+          request.resource.data.signedBy.size() == 0 &&
+          request.resource.data.answers.size() == 0 &&
+          existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+          getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId ==
+              request.auth.uid;
+      // Respondent enrollment and rewards must be handled by a trusted
+      // transaction (Cloud Function/backend), never by the browser client.
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (
+        signedIn() && resource.data.userId == request.auth.uid
+      );
+    }
+
+    match /withdraws/{withdrawId} {
+      allow read: if isAdmin() || (
+        signedIn() && resource.data.mentorId == request.auth.uid
+      );
+      // Requests reserve funds in a trusted backend transaction.
+      allow create, update, delete: if false;
+    }
+
+    match /chatRooms/{roomId} {
+      function matchesOrderParticipants(room, orderId) {
+        let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+        return room.users.size() == 2 && room.users[0] != room.users[1] &&
+            order.userId != order.mentorId && order.mentorId != 'system' &&
+            order.userId in room.users && order.mentorId in room.users;
+      }
+      function validOrderRoom(room) {
+        let orderId = room.get('orderId', '');
+        return orderId == '' || (orderId is string && matchesOrderParticipants(room, orderId));
+      }
+      function isRoomMember() {
+        return signedIn() && request.auth.uid in resource.data.users;
+      }
+
+      allow read: if isAdmin() || isRoomMember();
+      allow create: if signedIn() &&
+          request.resource.data.users is list &&
+          acceptedPolicy() &&
+          request.resource.data.users.size() == 2 &&
+          request.auth.uid in request.resource.data.users &&
+          request.resource.data.roomId == roomId &&
+          validOrderRoom(request.resource.data) &&
+          canContact(request.resource.data.users[0], request.resource.data.users[1]);
+      allow update: if (
+        isRoomMember() &&
+        validOrderRoom(resource.data) &&
+        canContact(resource.data.users[0], resource.data.users[1]) &&
+        request.resource.data.users == resource.data.users &&
+        request.resource.data.roomId == resource.data.roomId &&
+        request.resource.data.get('orderId', '') == resource.data.get('orderId', '') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'lastMessage', 'lastSenderId'])
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        function parentRoom() {
+          return get(/databases/$(database)/documents/chatRooms/$(roomId));
+        }
+
+        function isParentRoomMember() {
+          return signedIn() && request.auth.uid in parentRoom().data.users;
+        }
+
+        function attachmentMatchesFile(data) {
+          let file = getAfter(/databases/$(database)/documents/chatRooms/$(roomId)/attachments/$(messageId)).data;
+          return data.attachment is map && data.attachment.id == messageId &&
+            file.metadata == data.attachment && file.senderId == data.senderId &&
+            file.receiverId == data.receiverId && file.createdAt == request.time;
+        }
+        function validAttachment() {
+          return !request.resource.data.keys().hasAny(['attachment']) ||
+              attachmentMatchesFile(request.resource.data);
+        }
+
+        allow read: if isAdmin() || (isParentRoomMember() && validOrderRoom(parentRoom().data));
+        allow create: if isParentRoomMember() &&
+            acceptedPolicy() &&
+            validOrderRoom(parentRoom().data) &&
+            canContact(request.auth.uid, request.resource.data.receiverId) &&
+            request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'message', 'timestamp', 'localTime', 'readAt', 'attachment']) &&
+            request.resource.data.timestamp == request.time &&
+            request.resource.data.senderId == request.auth.uid &&
+            request.resource.data.receiverId in parentRoom().data.users &&
+            request.resource.data.receiverId != request.auth.uid &&
+            request.resource.data.get('readAt', null) == null &&
+            request.resource.data.message is string &&
+            (request.resource.data.message.size() > 0 || request.resource.data.keys().hasAny(['attachment'])) &&
+            validAttachment() &&
+            request.resource.data.message.size() <= 4000;
+        allow update: if isParentRoomMember() &&
+            resource.data.receiverId == request.auth.uid &&
+            resource.data.senderId != request.auth.uid &&
+            resource.data.get('readAt', null) == null &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']) &&
+            request.resource.data.readAt == request.time;
+        allow delete: if false;
+      }
+
+      match /attachments/{attachmentId} {
+        function room() {
+          return get(/databases/$(database)/documents/chatRooms/$(roomId)).data;
+        }
+        function member() {
+          return signedIn() && activeAccount(request.auth.uid) && request.auth.uid in room().users;
+        }
+        function validMetadata(metadata) {
+          return metadata is map &&
+              metadata.keys().hasOnly(['id', 'name', 'mimeType', 'sizeBytes']) &&
+              metadata.id == attachmentId && metadata.name is string &&
+              metadata.name.size() <= 120 &&
+              metadata.name.matches('[a-zA-Z0-9._ -]+[.](pdf|docx|jpg|jpeg|png|txt)') &&
+              metadata.sizeBytes is int && metadata.sizeBytes > 0 && metadata.sizeBytes <= 716800 && (
+                (metadata.mimeType == 'application/pdf' && metadata.name.matches('.*[.]pdf')) ||
+                (metadata.mimeType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' && metadata.name.matches('.*[.]docx')) ||
+                (metadata.mimeType == 'image/jpeg' && metadata.name.matches('.*[.](jpg|jpeg)')) ||
+                (metadata.mimeType == 'image/png' && metadata.name.matches('.*[.]png')) ||
+                (metadata.mimeType == 'text/plain' && metadata.name.matches('.*[.]txt'))
+              );
+        }
+        function validFile() {
+          let data = request.resource.data;
+          let message = getAfter(/databases/$(database)/documents/chatRooms/$(roomId)/messages/$(attachmentId)).data;
+          return data.keys().hasOnly(['metadata', 'senderId', 'receiverId', 'createdAt', 'bytes']) &&
+              validMetadata(data.metadata) && data.bytes is bytes &&
+              data.bytes.size() == data.metadata.sizeBytes &&
+              data.senderId == request.auth.uid && data.receiverId != request.auth.uid &&
+              data.receiverId in room().users && data.createdAt == request.time &&
+              message.attachment == data.metadata && message.timestamp == request.time &&
+              message.senderId == data.senderId && message.receiverId == data.receiverId;
+        }
+        // Bytes are fetched by known message ID only, never streamed/listed or
+        // exposed through a reusable public download token.
+        allow get: if isAdmin() || (member() && validOrderRoom(room()));
+        allow list: if false;
+        allow create: if member() && acceptedPolicy() && validOrderRoom(room()) &&
+            canContact(request.auth.uid, request.resource.data.receiverId) && validFile();
+        allow update, delete: if false;
+      }
+    }
+
+    // Pilot collections: callable backend is the sole writer. No public briefs/Meet.
+    function pilotAccount() {
+      return signedIn() && activeAccount(request.auth.uid) && acceptedPolicy();
+    }
+    match /pilotMentoringSlots/{slotId} {
+      allow read: if pilotAccount();
+      allow write: if false;
+    }
+    match /pilotMentoringBookings/{bookingId} {
+      allow read: if pilotAccount() && (isAdmin() ||
+          resource.data.studentId == request.auth.uid || resource.data.mentorId == request.auth.uid);
+      allow write: if false;
+    }
+    match /pilotMentoringFeedback/{feedbackId} {
+      allow read: if pilotAccount() && (isAdmin() || resource.data.authorId == request.auth.uid);
+      allow write: if false;
+    }
+    match /pilotMentoringPreparations/{bookingId} {
+      allow read: if pilotAccount() && (isAdmin() || resource.data.mentorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

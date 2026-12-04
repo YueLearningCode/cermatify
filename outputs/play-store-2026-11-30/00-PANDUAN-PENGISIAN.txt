@@ -1,0 +1,31 @@
+PAKET LISTING GOOGLE PLAY CERMATIFY - 30 NOVEMBER 2026
+
+Buka panduan-pengisian.html untuk menyalin teks dan melihat pratinjau seluruh gambar.
+
+PENGISIAN SESUAI HALAMAN CONSOLE
+1. Bahasa: Indonesia (id). Nama aplikasi: salin 01-nama-aplikasi.txt.
+2. Deskripsi singkat: salin 02-deskripsi-singkat.txt (72 dari maksimal 80 karakter).
+3. Deskripsi lengkap: salin 03-deskripsi-lengkap.txt (1.779 dari maksimal 4.000 karakter).
+4. Ikon aplikasi: upload icon-512.png (512x512, PNG RGBA, 152.867 byte).
+5. Gambar fitur: upload feature-graphic-1024x500.png (1024x500, PNG RGB tanpa alfa).
+6. Video: salin URL di 04-video-youtube.txt ke kolom Video biasa.
+7. Screenshot telepon: upload empat file PNG dalam screenshots-phone, berurutan 01 sampai 04.
+8. Screenshot tablet 7 inci: upload empat PNG dalam screenshots-tablet-7.
+9. Screenshot tablet 10 inci: upload empat PNG dalam screenshots-tablet-10.
+10. Foldable, Desktop dan Android XR: kosongkan pada draf ini karena aset khusus form faktor tersebut belum disiapkan. Jangan mengisi kolom video XR memakai video reguler tanpa pengalaman XR yang sesuai.
+11. Teks alternatif tersedia di 06-teks-alternatif-gambar.txt bila Console menyediakan kolomnya.
+12. Periksa Pratinjau, lalu simpan draf listing. Paket ini belum diunggah oleh agen ke Console.
+
+VIDEO ANDA
+https://www.youtube.com/watch?v=jjTW8p7xo5s
+Metadata publik berhasil dibaca: Introduction to Cermatify - CERMATIFY Company.
+Pastikan video Publik atau Tidak Publik, boleh disematkan, tanpa pembatasan usia, dan iklan/monetisasi dinonaktifkan. Pengaturan YouTube Studio dan isi video penuh belum diaudit.
+
+SUMBER GAMBAR DAN BATAS VERIFIKASI
+Screenshot berasal dari UI Android aplikasi 1.0.0+7 pada emulator bersih, tanpa login atau data pribadi pengguna. Halaman yang ditampilkan: halaman utama, pilihan layanan, informasi mentor, dan masuk akun. Hanya format PNG diekspor ke RGB; semua piksel tampilan dipertahankan. Screenshot fitur setelah login dapat ditambahkan nanti memakai akun uji.
+Gambar fitur dibuat dari HTML/SVG dan font Poppins; sumber edit dan lisensi font ada dalam sources. Ikon memakai ikon proyek yang sudah ada, tanpa perubahan.
+Listing ini menggunakan keterangan tahap pengujian. Status backend pembayaran dan pengujian alur berbayar tetap mengikuti TODO_WEB.md; aset listing tidak membuktikan kesiapan rilis produksi.
+
+ACUAN RESMI
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=id
+https://support.google.com/googleplay/android-developer/answer/9866151?hl=id

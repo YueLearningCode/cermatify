@@ -33,8 +33,162 @@
 
   <title>Cermatify</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    body { margin: 0; background: #f8f9fa; }
+    #cermatify-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: flex;
+      overflow: auto;
+      padding: 24px;
+      box-sizing: border-box;
+      background: radial-gradient(ellipse at 50% 20%, #e5f2ff 0, #f8f9fa 65%);
+      color: #1b2b41;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-align: center;
+      transition: opacity 180ms ease;
+    }
+    #cermatify-preloader.is-ready { opacity: 0; pointer-events: none; }
+    .startup-panel { width: min(100%, 25rem); margin: auto; }
+    .startup-logo {
+      display: grid;
+      place-items: center;
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      border: 1px solid #d6e7f6;
+      border-radius: 1.25rem;
+      background: #fff;
+      box-shadow: 0 8px 28px #1e88e510;
+    }
+    .startup-logo img { width: 64px; height: 64px; object-fit: contain; }
+    .startup-panel h1 { margin: 0; font-size: 1.5rem; line-height: 1.35; }
+    .startup-intro { margin: .75rem 0 1.5rem; color: #617184; font-size: .9375rem; line-height: 1.65; }
+    .startup-status { padding: 20px; border: 1px solid #dce9f5; border-radius: 1rem; background: #ffffffc9; }
+    .startup-spinner {
+      display: block;
+      box-sizing: border-box;
+      width: 2rem;
+      height: 2rem;
+      margin: 0 auto 1rem;
+      border: 3px solid #dbeafb;
+      border-top-color: #1e88e5;
+      border-radius: 50%;
+      animation: startup-spin 900ms linear infinite;
+    }
+    #startup-phase { margin: 0; color: #1566b2; font-size: .9375rem; font-weight: 600; line-height: 1.6; }
+    #startup-hint { margin: .625rem 0 0; color: #617184; font-size: .875rem; line-height: 1.65; }
+    #startup-actions { margin-top: 1.25rem; }
+    #startup-retry {
+      padding: 12px 24px;
+      border: 0;
+      border-radius: .75rem;
+      background: #1e88e5;
+      color: white;
+      font: 600 .9375rem/1.5 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    #startup-retry:focus-visible, .startup-help:focus-visible { outline: 3px solid #1559b0; outline-offset: 4px; }
+    .startup-help { display: block; width: fit-content; margin: .875rem auto 0; color: #1566b2; font-size: .875rem; line-height: 1.65; }
+    #cermatify-preloader.is-failed .startup-spinner { display: none; }
+    #startup-actions[hidden] { display: none; }
+    @keyframes startup-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #cermatify-preloader { transition: none; }
+      .startup-spinner { animation: none; }
+    }
+  </style>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <!-- This HTML renders independently of the Flutter engine and Firebase SDK. -->
+  <div id="cermatify-preloader">
+    <main class="startup-panel">
+      <div class="startup-logo" aria-hidden="true">
+        <img src="icons/Icon-192.png" width="64" height="64" alt="" decoding="async">
+      </div>
+      <h1 id="startup-title">Menyiapkan Cermatify</h1>
+      <p class="startup-intro">Pendampingan akademik untuk langkah yang lebih terarah.</p>
+      <div class="startup-status" role="status" aria-live="polite" aria-atomic="true">
+        <span class="startup-spinner" aria-hidden="true"></span>
+        <p id="startup-phase">Mengunduh komponen aplikasi...</p>
+        <p id="startup-hint">Halaman akan terbuka setelah aplikasi siap.</p>
+      </div>
+      <div id="startup-actions" hidden>
+        <button id="startup-retry" type="button">Muat ulang</button>
+        <a class="startup-help" href="mailto:cermatifycompany@gmail.com">Hubungi bantuan</a>
+      </div>
+      <noscript><p>Aktifkan JavaScript di browser untuk membuka Cermatify.</p></noscript>
+    </main>
+  </div>
+  <script id="cermatify-startup-controller">
+    (() => {
+      const overlay = document.getElementById('cermatify-preloader');
+      const title = document.getElementById('startup-title');
+      const phase = document.getElementById('startup-phase');
+      const hint = document.getElementById('startup-hint');
+      const actions = document.getElementById('startup-actions');
+      const labels = {
+        download: 'Mengunduh komponen aplikasi...',
+        engine: 'Menyiapkan tampilan...',
+        services: 'Menghubungkan layanan Cermatify...',
+        session: 'Memulihkan sesi Anda...',
+      };
+      let state = 'loading';
+      let delayed = false;
+      let longWait = false;
+      const updateHint = () => {
+        if (state !== 'loading') return;
+        if (!navigator.onLine) {
+          hint.textContent = 'Koneksi internet terputus. Sambungkan kembali untuk melanjutkan.';
+        } else if (longWait) {
+          hint.textContent = 'Pemuatan belum selesai. Anda dapat tetap menunggu atau memuat ulang jika koneksi sudah membaik.';
+        } else if (delayed) {
+          hint.textContent = 'Pemuatan membutuhkan waktu lebih lama. Tetap tunggu; halaman akan terbuka saat siap.';
+        } else {
+          hint.textContent = 'Halaman akan terbuka setelah aplikasi siap.';
+        }
+        actions.hidden = navigator.onLine && !delayed;
+      };
+      const slowTimer = window.setTimeout(() => { delayed = true; updateHint(); }, 15000);
+      const longTimer = window.setTimeout(() => { longWait = true; updateHint(); }, 45000);
+      const clearTimers = () => { clearTimeout(slowTimer); clearTimeout(longTimer); };
+      window.addEventListener('online', updateHint);
+      window.addEventListener('offline', updateHint);
+      document.getElementById('startup-retry').addEventListener('click', () => window.location.reload());
+
+      window.cermatifyStartup = {
+        phase(name) {
+          if (state === 'loading' && labels[name]) phase.textContent = labels[name];
+        },
+        fail() {
+          if (state === 'ready' || state === 'failed') return;
+          state = 'failed';
+          clearTimers();
+          overlay.classList.add('is-failed');
+          title.textContent = 'Cermatify belum dapat dibuka';
+          phase.textContent = 'Komponen aplikasi gagal dimuat.';
+          hint.textContent = 'Periksa koneksi internet, lalu muat ulang. Jika masalah berlanjut, hubungi bantuan Cermatify.';
+          actions.hidden = false;
+          window.dispatchEvent(new Event('cermatify-startup-failed'));
+        },
+        ready() {
+          if (state === 'ready') return;
+          state = 'ready';
+          clearTimers();
+          window.removeEventListener('online', updateHint);
+          window.removeEventListener('offline', updateHint);
+          overlay.classList.add('is-ready');
+          window.setTimeout(() => overlay.remove(), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+        },
+      };
+      window.addEventListener('flutter-first-frame', () => window.cermatifyStartup.ready(), { once: true });
+      updateHint();
+    })();
+  </script>
+  <!-- Inline the generated bootstrap to avoid another blocking network trip. -->
+  <script>{{flutter_bootstrap_js}}</script>
 </body>
 </html>

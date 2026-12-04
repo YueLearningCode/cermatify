@@ -2,21 +2,32 @@ import 'package:cermatify/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'app/data/services/firebase_web_service.dart';
 import 'app/data/services/session_state.dart';
 import 'app/routes/app_pages.dart';
 import 'app/data/services/play_billing_service.dart';
+import 'app/data/services/web_startup_status.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FirebaseWebService.initialize();
-  await SessionState.initialize();
-  if (usesGooglePlayBilling) Get.put(PlayBillingService(), permanent: true);
-
-  await initializeDateFormatting('id_ID');
+  try {
+    reportWebStartupPhase('services');
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await FirebaseWebService.initialize();
+    reportWebStartupPhase('session');
+    await SessionState.initialize();
+    if (usesGooglePlayBilling) Get.put(PlayBillingService(), permanent: true);
+    await initializeDateFormatting('id_ID');
+  } catch (_) {
+    reportWebStartupFailure();
+    rethrow;
+  }
 
   runApp(
     GetMaterialApp(

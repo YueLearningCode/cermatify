@@ -45,7 +45,7 @@ class ChatListView extends GetView<ChatController> {
       );
     }
     Get.toNamed(
-      Routes.chatRoom(partnerId),
+      Routes.chatRoom(partnerId, orderId: chat.orderId),
       arguments: <String, dynamic>{
         'orderId': chat.orderId,
         'partnerName': controller.getUserName(partnerId),

@@ -1,0 +1,21 @@
+    // Pilot collections: callable backend is the sole writer. No public briefs/Meet.
+    function pilotAccount() {
+      return signedIn() && activeAccount(request.auth.uid) && acceptedPolicy();
+    }
+    match /pilotMentoringSlots/{slotId} {
+      allow read: if pilotAccount();
+      allow write: if false;
+    }
+    match /pilotMentoringBookings/{bookingId} {
+      allow read: if pilotAccount() && (isAdmin() ||
+          resource.data.studentId == request.auth.uid || resource.data.mentorId == request.auth.uid);
+      allow write: if false;
+    }
+    match /pilotMentoringFeedback/{feedbackId} {
+      allow read: if pilotAccount() && (isAdmin() || resource.data.authorId == request.auth.uid);
+      allow write: if false;
+    }
+    match /pilotMentoringPreparations/{bookingId} {
+      allow read: if pilotAccount() && (isAdmin() || resource.data.mentorId == request.auth.uid);
+      allow write: if false;
+    }

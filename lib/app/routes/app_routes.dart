@@ -44,8 +44,12 @@ abstract class Routes {
   static String adminMentorDetail(String mentorId) =>
       '/admin/mentors/${Uri.encodeComponent(mentorId)}';
 
-  static String chatRoom(String partnerId) =>
-      '/chat/${Uri.encodeComponent(partnerId)}';
+  static String chatRoom(String partnerId, {String? orderId}) {
+    final path = '/chat/${Uri.encodeComponent(partnerId)}';
+    return orderId?.isNotEmpty == true
+        ? '$path?orderId=${Uri.encodeComponent(orderId!)}'
+        : path;
+  }
 
   static String kuesionerDetail(String kuesionerId) =>
       '/kuesioner/${Uri.encodeComponent(kuesionerId)}';

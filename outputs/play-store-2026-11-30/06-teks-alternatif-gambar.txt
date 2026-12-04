@@ -1,0 +1,6 @@
+Ikon: Logo Cermatify berupa simbol pendidikan berwarna biru.
+Gambar fitur: Cermatify memperkenalkan Cermat Paper, Cermat Competition, dan Cermat Kuesioner.
+01-halaman-utama.png: Halaman utama Cermatify memperkenalkan pendampingan karya ilmiah, kompetisi, dan penelitian.
+02-pilihan-layanan.png: Pilihan layanan Cermat Paper, Cermat Competition, dan Cermat Kuesioner.
+03-menjadi-mentor.png: Informasi menjadi mentor Cermatify, manfaat pendampingan, dan alur pengajuan mentor.
+04-masuk-akun.png: Halaman masuk akun Cermatify dengan email dan kata sandi serta tautan pendaftaran mentor.

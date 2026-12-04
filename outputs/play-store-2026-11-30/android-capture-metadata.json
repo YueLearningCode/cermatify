@@ -1,0 +1,71 @@
+{
+  "source": "Android screencap, real Flutter UI, no signed-in account",
+  "appVersion": "1.0.0+7",
+  "package": "com.cermatify.app",
+  "serial": "emulator-5580",
+  "apkSource": "Validated version 7 AAB; universal APK signed with debug certificate for isolated captures only",
+  "profiles": [
+    {
+      "folder": "screenshots-tablet-7",
+      "size": "1080x1920",
+      "density": 240,
+      "captures": [
+        {
+          "file": "screenshots-tablet-7\\01-halaman-utama.png",
+          "nativePngSha256": "57a89472c9172f2896661fce92d83675a00a2c93c96cd6c78a987c82ab54f74e",
+          "expectedVisible": "Karya ilmiah, kompetisi, dan riset lebih terarah.",
+          "capturedAt": "2026-11-30T03:27:50.247801+00:00"
+        },
+        {
+          "file": "screenshots-tablet-7\\02-pilihan-layanan.png",
+          "nativePngSha256": "c187cad3aae11446194c41122ed26e086745594a8234bb0f32cfb2d83f1a8b74",
+          "expectedVisible": "Pilih layanan sesuai kebutuhanmu",
+          "capturedAt": "2026-11-30T03:27:56.440060+00:00"
+        },
+        {
+          "file": "screenshots-tablet-7\\04-masuk-akun.png",
+          "nativePngSha256": "2b9d561742c152940b02a2b2482419507b4093537a372bd29c24c92918125129",
+          "expectedVisible": "Selamat Datang Kembali",
+          "capturedAt": "2026-11-30T03:28:03.065526+00:00"
+        },
+        {
+          "file": "screenshots-tablet-7\\03-menjadi-mentor.png",
+          "nativePngSha256": "a1128a8762a45a619548113f82b9e5549539c253b5bc6fcd4034ad0c5523f83a",
+          "expectedVisible": "Keahlianmu berarti.",
+          "capturedAt": "2026-11-30T03:28:14.476415+00:00"
+        }
+      ]
+    },
+    {
+      "folder": "screenshots-tablet-10",
+      "size": "1920x1080",
+      "density": 240,
+      "captures": [
+        {
+          "file": "screenshots-tablet-10\\01-halaman-utama.png",
+          "nativePngSha256": "ecb725931ba615ce93457693134416c60ed3c6708ba36d5825fe031e59d38f3f",
+          "expectedVisible": "Karya ilmiah, kompetisi, dan riset lebih terarah.",
+          "capturedAt": "2026-11-30T03:28:26.466647+00:00"
+        },
+        {
+          "file": "screenshots-tablet-10\\02-pilihan-layanan.png",
+          "nativePngSha256": "12dea68fab9c19c0b77951cbb098b24eaf629e4956d276ca6d0dfd210818498d",
+          "expectedVisible": "Pilih layanan sesuai kebutuhanmu",
+          "capturedAt": "2026-11-30T03:28:33.198388+00:00"
+        },
+        {
+          "file": "screenshots-tablet-10\\04-masuk-akun.png",
+          "nativePngSha256": "7a4b5fa981a6105a709548e94358ddd942b26ae58d3c6ef5f9ee23caddd2b5a9",
+          "expectedVisible": "Selamat Datang Kembali",
+          "capturedAt": "2026-11-30T03:28:41.143043+00:00"
+        },
+        {
+          "file": "screenshots-tablet-10\\03-menjadi-mentor.png",
+          "nativePngSha256": "31e2872b9c28d74d3c900bf98159bfafab6790ae3d8ec8a222e5a15b4167714d",
+          "expectedVisible": "Keahlianmu berarti.",
+          "capturedAt": "2026-11-30T03:28:51.004943+00:00"
+        }
+      ]
+    }
+  ]
+}

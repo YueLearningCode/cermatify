@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../data/services/public_profile_service.dart';
+import '../../../data/services/support_admin_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cermatify/app/data/models/selected_image_data.dart';
 import 'package:cermatify/app/data/services/media_upload_service.dart';
@@ -46,20 +47,19 @@ class ProfileController extends GetxController {
         );
         return;
       }
-      final admins = await _firestore
-          .collection('publicProfiles')
-          .where('role', isEqualTo: 'admin')
-          .get();
-      final admin = admins.docs.firstWhereOrNull(
-        (doc) =>
-            doc.id != userId &&
-            doc.data()['status'] == 'active' &&
-            doc.data()['accountStatus'] != 'disabled',
+      final admin = await findSupportAdmin(
+        currentUserId: userId,
+        readProfile: (adminId) async =>
+            (await _firestore.collection('publicProfiles').doc(adminId).get())
+                .data(),
       );
+      if (isClosed || _auth.currentUser?.uid != userId) return;
       if (admin == null) {
         CustomSnackbar.show(
           title: 'Admin belum tersedia',
-          message: 'Belum ada admin aktif yang dapat dihubungi.',
+          message: userId == supportAdminUserId
+              ? 'Anda sedang menggunakan akun $supportAdminDisplayName.'
+              : '$supportAdminDisplayName belum dapat dihubungi. Silakan hubungi cermatifycompany@gmail.com.',
         );
         return;
       }
@@ -74,14 +74,9 @@ class ProfileController extends GetxController {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (isClosed || _auth.currentUser?.uid != userId) return;
-      final name = (admin.data()['nama'] ?? admin.data()['namaLengkap'])
-          ?.toString()
-          .trim();
       await Get.toNamed(
         Routes.chatRoom(admin.id),
-        arguments: <String, dynamic>{
-          'partnerName': name == null || name.isEmpty ? 'Admin' : name,
-        },
+        arguments: <String, dynamic>{'partnerName': admin.name},
       );
     } catch (error) {
       AppLogger.info('Error opening admin chat: $error');
