@@ -36,11 +36,19 @@ node functions/drive/server.js --local
 Terminal ketiga, build debug terpisah dan sajikan:
 
 ```powershell
-flutter build web --debug --target lib/main_attachments.dart --dart-define=CERMATIFY_TEMPORARY_ATTACHMENTS=true --output build/drive-attachments/web
+flutter build web --debug --target lib/main_attachments.dart --dart-define=CERMATIFY_TEMPORARY_ATTACHMENTS=true --dart-define=CERMATIFY_SERVICE_REVIEWS=true --output build/drive-attachments/web
 node scripts/drive-attachments/serve.cjs
 ```
 
 Buka **http://localhost:51834** (gunakan hostname `localhost` untuk pemulihan Auth emulator). Backend 51833 hanya loopback dan menerima origin tersebut. Jangan upload folder debug ini ke Hosting. Entry mentoring pilot tidak diaktifkan oleh entry lampiran.
+
+### Menjalankan dari VS Code / F5
+
+Pilih **Run and Debug → Cermatify — Lampiran Drive lokal (50 MB, 48 jam)** dari `.vscode/launch.json`, kemudian F5. Konfigurasi ini memakai `lib/main_attachments.dart`, flag `CERMATIFY_TEMPORARY_ATTACHMENTS=true`, dan alamat tetap **http://localhost:51835**; pastikan emulator dan backend 51833 sudah berjalan seperti instruksi di atas. Backend hanya menerima dua origin lokal yang ditentukan (51834 untuk pratinjau statis, 51835 untuk debugger), tanpa wildcard.
+
+Profil yang sama sekarang juga mengaktifkan `CERMATIFY_SERVICE_REVIEWS=true`. Ulasan menggunakan Firestore emulator secara langsung; lihat [panduan ulasan](../service-reviews/README.md). Tanpa flag tersebut, fitur ulasan baru tetap nonaktif. Mulai ulang debug setelah perubahan profil.
+
+Konfigurasi **Cermatify (Cloudinary)** tetap menggunakan `lib/main.dart` dan Firebase produksi `cermatify`. Alamat frontend `localhost` dari konfigurasi tersebut **tidak** berarti backend ikut menggunakan emulator atau jalur Drive. Uji yang menghasilkan error di port 63951 memakai jalur ini. Pemeriksaan read-only rules produksi menemukan izin subkoleksi lampiran belum dipublikasikan, sehingga pengiriman Blob 700 KB ditolak. Mengganti port saja tidak mengaktifkan Drive; gunakan entrypoint/flag yang benar. Rules produksi tidak diubah untuk mengatasi perbedaan mode pengujian ini.
 
 Login `tempstudent@pilot.test`, `tempmentor@pilot.test`, atau `tempadmin@pilot.test`; sandi fixture `PilotLocal123!`. Chat mahasiswa: `/#/chat/temp-mentor?orderId=temp-order`, mentor: `/#/chat/temp-student?orderId=temp-order`; admin: `/#/admin/orders`. Akun `tempother@pilot.test` adalah nonpeserta. Ini bukan akun produksi atau akun reviewer Play.
 
@@ -61,12 +69,14 @@ node scripts/drive-attachments/seed.mjs
 | `drive-store.js` | OAuth server, folder privat, resumable upload, checksum, penghapusan bertag |
 | `service.js` | Transaksi registry, kapasitas, peserta, pesan atomik, expiry, reset/perpanjangan dan lease penghapusan |
 | `http.js`, `server.js`, `worker.js` | HTTP lokal berautentikasi/CORS, staging sementara, job 60 detik, pemulihan restart |
+| `local-origins.js`, `.vscode/launch.json` | Origin lokal tetap dan profil F5 khusus; konfigurasi Cloudinary/main biasa tetap tersedia |
 | `driveAttachments/{id}` | Registry server-only; locator Drive tidak dapat dibaca klien/admin browser |
 | `driveAttachmentUsage`, `driveAttachmentGroups`, `driveAttachmentExtensions`, `driveAttachmentWorker` | Registry operasional server-only; seluruh baca/tulis langsung ditolak oleh default-deny rules |
 | `chatRooms/{room}/messages/{id}.attachment` | Metadata aman, `storage: drive`, expiry dan status; tanpa bytes atau tautan |
 | `chatRooms/{room}/attachments/{id}` | Metadata aman server-created; file lama masih dapat mempunyai Blob 700 KB |
 | `lib/main_attachments.dart`, `temporary_attachment_config.dart` | Pintu masuk demo, flag default OFF dan guard proyek/host lokal |
 | `temporary_attachment_api.dart`, chat controller/view | Pemilihan, upload berautentikasi/progres/retry, unduh, tenggat, permintaan |
+| `chat_send_failure.dart` | Pesan aman sesuai kegagalan izin, jaringan, autentikasi atau percakapan; payload SDK tidak ditampilkan |
 | `attachment_extensions_dialog.dart`, admin order view | Keputusan perpanjangan penyimpanan admin |
 
 Endpoint `/v1/rooms/{room}/uploads` (POST JSON), `/uploads/{id}` (PUT binary dengan Content-Length), `/files` (GET metadata), `/files/{id}` (GET authenticated download), `/extensions` (POST request). Admin: `/v1/extensions` GET, `/v1/extensions/{id}` POST `{approve:boolean}`. Semua memakai Firebase ID token, tanpa cookie/secret Drive dari klien. `requestId` membuat retry unggah idempoten. Endpoint tidak menerima expiry/order approval dari mahasiswa. MIME/signature diperiksa, **bukan pemindai malware**; semua file diunduh sebagai attachment/no-store/nosniff, tidak dirender HTML oleh backend.
@@ -87,6 +97,8 @@ flutter analyze
 ```
 
 Tes rules: dari `firebase-tests`, `node --test temporary-attachments.rules.test.js chat-attachments.rules.test.js firestore.rules.test.js`. Tes browser sintetis: set variabel demo seperti seed dan `CERMATIFY_PLAYWRIGHT_MODULE` ke modul Playwright terpasang, kemudian `node scripts/drive-attachments/browser-smoke.cjs` setelah seed/backend/preview berjalan. Skrip tersebut memakai Drive nyata untuk PDF sintetis 1 MiB, memanipulasi waktu hanya record fixture lokal dan memeriksa penghapus; bersihkan fixture setelah pengujian. Pemeriksaan konfigurasi/token klien: `node scripts/drive-attachments/verify.mjs`, hasil hanya boolean/hash, tidak mencetak secret.
+
+Regresi DOCX: dengan env demo/Auth/Firestore dan Playwright yang sama, jalankan `node scripts/drive-attachments/docx-smoke.mjs --real-drive`. Membutuhkan Python 3 untuk membuat Office ZIP sintetis 32 KiB. Akun `docxstudent@pilot.test`/`docxmentor@pilot.test` dan order fixture terpisah dipakai untuk pemilihan file di Flutter web, upload, unduh/bytes cocok dua pihak, serta cleanup hanya file sintetis yang baru dibuat. Tidak membaca dokumen atau sandi pengguna, menulis database produksi, atau mengubah rules produksi.
 
 Belum aktif di `cermatify.com` atau AAB. Sebelum aktivasi publik masih diperlukan server 24 jam + HTTPS + kredensial Firebase Admin/secret store server + pengelolaan OAuth, pemantauan kegagalan penghapusan/kapasitas, dan uji integrasi di host tujuan. OAuth berstatus External Testing dapat mempunyai refresh token tujuh hari; status publishing consent proyek ini belum diverifikasi. Jika izin dicabut atau folder di-share manual, akses gagal tertutup dan admin harus memperbaikinya. Drive tetap mempunyai kuota kapasitas/API; masa simpan tidak membuat kapasitas gratis tak terbatas. Jangan mengaktifkan billing atau menyalin vault/token ke web root.
 

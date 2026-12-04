@@ -16,6 +16,8 @@ Proyek ini memakai pola GetX. Di dalam setiap fitur biasanya ada 3 bagian:
 
 ## Status Analisis
 
+Ulasan pengalaman layanan Cermatify tersedia sebagai fitur **uji lokal default OFF**: mahasiswa mengisi setelah order selesai, memilih izin publikasi, admin meninjau, lalu salinan yang disetujui dapat tampil di landing. Edit/penarikan izin menarik versi publik lama. Baca [panduan ulasan](scripts/service-reviews/README.md) dan [progres](TODO.md). Feedback pilot tetap privat dan rating mentor/Google Play tidak diubah; belum dipublikasikan ke produksi.
+
 Koneksi Drive pemilik sudah melewati consent dan verifikasi API nyata; helper memakai scope drive.file dan vault Windows terenkripsi di luar repo/web root ([panduan OAuth](scripts/drive-owner/README.md)). Kelanjutan **lampiran privat 50 MB dengan retensi 48 jam** mempunyai backend dan pratinjau lokal terisolasi, default OFF. Reset mengikuti persetujuan perpanjangan atau order mahasiswa/mentor/cabang yang sama. Cara menjalankan, hasil uji dan kebutuhan server 24 jam ada di [panduan lampiran sementara](scripts/drive-attachments/README.md). Belum diaktifkan di Hosting atau AAB.
 
 Chat order memakai identitas mentor dari profil publik dan validasi pasangan peserta terhadap order. Lampiran privat kecil (maksimal 700 KB) memakai Firestore dengan pengiriman atomik; lihat [panduan chat dan lampiran](docs/CHAT_ORDER_ATTACHMENTS.md). Perubahan lokal ini memerlukan rules yang sesuai sebelum dipublikasikan.

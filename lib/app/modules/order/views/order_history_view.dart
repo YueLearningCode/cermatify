@@ -10,6 +10,10 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../controllers/order_history_controller.dart';
+import '../../../data/services/service_review_config.dart';
+import '../../../data/services/session_state.dart';
+import '../../service_reviews/service_review_form.dart';
+import '../../service_reviews/service_review_models.dart';
 
 int orderHistoryColumnCount(double width) => width >= 860 ? 2 : 1;
 
@@ -111,6 +115,19 @@ class OrderHistoryView extends GetView<OrderHistoryController> {
                                               ),
                                         onChat: _canChat(order)
                                             ? () => _openChat(order)
+                                            : null,
+                                        onReview:
+                                            ServiceReviewConfig.available &&
+                                                SessionState.role ==
+                                                    'customer' &&
+                                                canReviewOrder(
+                                                  order,
+                                                  controller.currentUserId,
+                                                )
+                                            ? () => showServiceReviewForm(
+                                                context,
+                                                order['id'] as String,
+                                              )
                                             : null,
                                       ),
                                     ),
@@ -296,6 +313,7 @@ class OrderHistoryCard extends StatelessWidget {
     required this.statusColor,
     this.onProof,
     this.onChat,
+    this.onReview,
   });
 
   final Map<String, dynamic> order;
@@ -303,6 +321,7 @@ class OrderHistoryCard extends StatelessWidget {
   final Color statusColor;
   final VoidCallback? onProof;
   final VoidCallback? onChat;
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -406,7 +425,7 @@ class OrderHistoryCard extends StatelessWidget {
               ),
             ],
           ),
-          if (onProof != null || onChat != null) ...[
+          if (onProof != null || onChat != null || onReview != null) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 9,
@@ -423,6 +442,13 @@ class OrderHistoryCard extends StatelessWidget {
                     onPressed: onChat,
                     icon: const Icon(Icons.chat_bubble_outline, size: 17),
                     label: const Text('Chat mentor'),
+                  ),
+                if (onReview != null)
+                  OutlinedButton.icon(
+                    key: ValueKey('service-review-order-$id'),
+                    onPressed: onReview,
+                    icon: const Icon(Icons.rate_review_outlined, size: 17),
+                    label: const Text('Ulasan Cermatify'),
                   ),
               ],
             ),

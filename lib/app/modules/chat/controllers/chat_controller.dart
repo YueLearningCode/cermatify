@@ -8,6 +8,7 @@ import 'package:cermatify/app/data/services/session_state.dart';
 import 'package:cermatify/app/data/services/order_chat_identity.dart';
 import 'package:cermatify/app/data/models/chat_attachment.dart';
 import 'package:cermatify/app/data/services/chat_attachment_files.dart';
+import 'package:cermatify/app/data/services/chat_send_failure.dart';
 import 'package:cermatify/app/data/services/temporary_attachment_api.dart';
 import 'package:cermatify/app/data/services/temporary_attachment_config.dart';
 import '../../home/controllers/home_controller.dart';
@@ -879,9 +880,7 @@ class ChatController extends GetxController {
       }
       Get.snackbar(
         'Pesan gagal dikirim',
-        error is TemporaryAttachmentException
-            ? error.message
-            : 'Periksa koneksi dan status akun. Pesan tidak dapat dikirim jika ada blokir pengguna.',
+        chatSendFailure(error, hasAttachment: attachment != null),
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {

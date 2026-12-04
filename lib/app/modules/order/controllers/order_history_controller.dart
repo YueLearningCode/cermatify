@@ -27,6 +27,7 @@ class OrderHistoryController extends GetxController {
 
   static const int pageSize = 8;
   final bool autoLoad;
+  String get currentUserId => _auth.currentUser?.uid ?? '';
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

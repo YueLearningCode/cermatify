@@ -2,6 +2,14 @@
 
 Dokumen ini menjadi checklist utama untuk menyiapkan Cermatify versi web tanpa membuat ulang aplikasi. Kode aplikasi tetap berada di `lib/`, sedangkan `web/` digunakan untuk konfigurasi host browser dan PWA.
 
+## Ulasan layanan — uji lokal 4 Desember 2026
+
+- [x] Mahasiswa pemilik order selesai dapat menambah/memperbarui rating dan ulasan Cermatify. Privat secara default; izin publikasi dan nama publik diisi pengguna.
+- [x] Admin meninjau ulasan berizin sebelum tampil di landing; edit/penarikan izin menghapus salinan publik secara atomik. Masukan privat pilot dan rating mentor tetap terpisah.
+- [x] Rules baru 12/12, gabungan rules 55/55, seluruh Flutter 290/290, analyzer bersih; tujuh skenario browser mahasiswa/admin/pengunjung/nonpeserta lulus pada emulator. Tes form/marquee final 11/11. Detail file/bukti di [TODO.md](TODO.md) dan [panduan ulasan](scripts/service-reviews/README.md).
+- [x] Profil F5 **Cermatify — Lampiran Drive lokal (50 MB, 48 jam)** mengaktifkan flag ulasan di demo lokal. Default fitur OFF pada entry biasa. Tidak deploy, build rilis, push atau mengubah data produksi.
+- [ ] Sebelum publikasi: tinjau privasi/Data Safety, retensi ulasan dan penghapusan data terkait, lalu dapatkan persetujuan aktivasi produksi. Perangkat Android/iOS fisik belum diuji.
+
 ## Target rilis
 
 Aplikasi dianggap siap dirilis ketika:
@@ -1710,3 +1718,14 @@ Rincian, inventaris file dan batas aktivasi ada di [TODO.md](TODO.md) serta [pan
 - [ ] Aktivasi publik menunggu server 24 jam/HTTPS/secret store dan uji host; penghapusan produksi belum aktif. Status publishing consent OAuth belum diverifikasi; refresh token External Testing dapat kedaluwarsa tujuh hari.
 
 Progres/inventaris/bukti lengkap: [TODO.md](TODO.md). Cara menjalankan, akun demo dan batas operasi: [panduan lampiran sementara](scripts/drive-attachments/README.md). Pratinjau lokal http://localhost:51834, backend loopback 51833; jangan upload build demo ini ke Hosting.
+
+- [x] Pemeriksaan lanjutan setelah pertanyaan pemilik: bundle `https://cermatify.com/main.dart.js` merespons HTTP 200 dan masih memuat teks `Fitur lampiran akan segera hadir`. Teks yang sama masih ada di artefak lama `build/web/main.dart.js`, tetapi tidak ada pada source chat terbaru atau build pratinjau `build/drive-attachments/web/main.dart.js`. Server pratinjau 51834 dan backend 51833 masih mendengarkan saat diperiksa. Penyebab pesan pada versi publik adalah build lama yang belum diperbarui; koneksi OAuth Drive tidak otomatis menerbitkan kode/backend. Tidak deploy atau mengubah flag produksi pada pemeriksaan ini.
+
+### Regresi pengujian DOCX — sesi localhost:63951
+
+- [x] Temukan perbedaan mode: sesi Flutter/VS Code biasa tidak membawa entry/flag Drive. `lib/main.dart` masih menggunakan Firebase produksi `cermatify`; localhost hanya alamat frontend. GET Rules API produksi (read-only) mengonfirmasi izin subkoleksi file dan metadata pesan lampiran belum diterbitkan, sehingga kiriman Blob pada jalur biasa ditolak. Tidak membuka isi DOCX atau membaca data akun/order pengguna untuk diagnosis.
+- [x] Tambahkan profil F5 **Cermatify — Lampiran Drive lokal (50 MB, 48 jam)** pada `.vscode/launch.json`: entry `lib/main_attachments.dart`, flag khusus, Chrome pada localhost:51835. Pertahankan profil Cloudinary lama; backend lokal menerima origin tepat 51834/51835. Tidak menerima port bebas atau token Firebase produksi.
+- [x] Perjelas error chat berdasarkan jenis kegagalan (izin, jaringan, login, order/room), tetap mempertahankan draft dan tanpa payload sensitif. Sebanyak 21 tes Flutter terkait dan 11 backend termasuk CORS lulus; analyzer bersih; build debug lokal berhasil.
+- [x] DOCX Office ZIP sintetis 32 KiB dipilih melalui UI, diunggah ke Drive privat, diunduh mahasiswa dan mentor dengan seluruh bytes cocok, lalu benar-benar dihapus permanen. Lima pemeriksaan lulus, fixture terpisah dari dokumen asli pengguna; bukti `build/drive-attachments/docx-failure/`. Sembilan hash konfigurasi rilis, workflow, dan pemeriksaan secret tetap lulus. Tidak deploy, membuat AAB, mengubah rules/data produksi, atau menghentikan sesi debug pengguna.
+
+Cara mencoba: pilih profil F5 khusus di atas atau gunakan localhost:51834 dengan akun/order demo. Akun produksi dan URL order dari sesi 63951 tidak dipindahkan ke database emulator. Rincian di [panduan lampiran sementara](scripts/drive-attachments/README.md).

@@ -8,6 +8,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../data/services/temporary_attachment_config.dart';
 import '../../chat/views/attachment_extensions_dialog.dart';
+import '../../../data/services/service_review_config.dart';
+import '../../service_reviews/admin_review_dialog.dart';
+import '../../service_reviews/service_review_repository.dart';
 
 class AdminOrdersView extends GetView<AdminOrdersController> {
   const AdminOrdersView({super.key});
@@ -61,6 +64,25 @@ class AdminOrdersView extends GetView<AdminOrdersController> {
                     padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 0),
                     sliver: SliverToBoxAdapter(child: _buildFilters()),
                   ),
+                  if (ServiceReviewConfig.available)
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.rate_review_outlined),
+                            label: const Text('Ulasan Cermatify'),
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => AdminReviewDialog(
+                                repository: ServiceReviewRepository(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (TemporaryAttachmentConfig.available)
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),

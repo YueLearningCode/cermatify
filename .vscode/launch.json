@@ -2,6 +2,19 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Cermatify — Lampiran Drive lokal (50 MB, 48 jam)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_attachments.dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--dart-define=CERMATIFY_TEMPORARY_ATTACHMENTS=true",
+        "--dart-define=CERMATIFY_SERVICE_REVIEWS=true",
+        "--web-hostname=localhost",
+        "--web-port=51835"
+      ]
+    },
+    {
       "name": "Cermatify (Cloudinary)",
       "request": "launch",
       "type": "dart",

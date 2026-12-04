@@ -2,9 +2,11 @@ import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../service_reviews/service_review_models.dart';
 
 class ReviewPreviewSection extends StatefulWidget {
-  const ReviewPreviewSection({super.key});
+  const ReviewPreviewSection({super.key, this.testimonials});
+  final List<PublicTestimonial>? testimonials;
 
   @override
   State<ReviewPreviewSection> createState() => _ReviewPreviewSectionState();
@@ -30,7 +32,7 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
   }
 
   void _updateVisibility() {
-    if (!mounted || !kDebugMode) return;
+    if (!mounted || (!kDebugMode && widget.testimonials == null)) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize || !box.attached) return;
     final top = box.localToGlobal(Offset.zero).dy;
@@ -47,7 +49,21 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (!kDebugMode) return const SizedBox.shrink();
+    final isExample = widget.testimonials == null;
+    if (!kDebugMode && isExample) return const SizedBox.shrink();
+    final reviews =
+        widget.testimonials
+            ?.map(
+              (item) => _ExampleReview(
+                item.quote,
+                item.rating.toDouble(),
+                item.name,
+                role: 'Pengguna Cermatify',
+              ),
+            )
+            .toList() ??
+        _examples;
+    if (reviews.isEmpty) return const SizedBox.shrink();
     final media = MediaQuery.of(context);
     final reduceMotion = media.disableAnimations || media.accessibleNavigation;
     final animate =
@@ -70,7 +86,7 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pratinjau ulasan',
+                isExample ? 'Pratinjau ulasan' : 'Cerita pengguna Cermatify',
                 style: GoogleFonts.poppins(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
@@ -79,7 +95,9 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Contoh desain: seluruh kutipan, rating, nama, dan status di bawah ini fiktif.',
+                isExample
+                    ? 'Contoh desain: seluruh kutipan, rating, nama, dan status di bawah ini fiktif.'
+                    : 'Pengalaman pengguna yang telah menyelesaikan layanan dan mengizinkan ulasannya ditampilkan.',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   height: 1.6,
@@ -95,7 +113,9 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
                 )
               else
                 Text(
-                  'Animasi dinonaktifkan. Geser untuk membaca contoh lainnya.',
+                  isExample
+                      ? 'Animasi dinonaktifkan. Geser untuk membaca contoh lainnya.'
+                      : 'Animasi dinonaktifkan. Geser untuk membaca ulasan lainnya.',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -109,15 +129,20 @@ class _ReviewPreviewSectionState extends State<ReviewPreviewSection> {
                       .toDouble();
                   return Column(
                     children: [
-                      for (var row = 0; row < 2; row++) ...[
+                      for (
+                        var row = 0;
+                        row < (reviews.length > 6 ? 2 : 1);
+                        row++
+                      ) ...[
                         if (row > 0) const SizedBox(height: 16),
                         _ReviewMarquee(
                           key: ValueKey('review-row-$row'),
-                          reviews: _examples.sublist(row * 6, row * 6 + 6),
+                          reviews: reviews.skip(row * 6).take(6).toList(),
                           cardWidth: cardWidth,
                           reverse: row == 1,
                           animate: animate,
                           reduceMotion: reduceMotion,
+                          isExample: isExample,
                         ),
                       ],
                     ],
@@ -140,6 +165,7 @@ class _ReviewMarquee extends StatefulWidget {
     required this.reverse,
     required this.animate,
     required this.reduceMotion,
+    required this.isExample,
   });
 
   final List<_ExampleReview> reviews;
@@ -147,6 +173,7 @@ class _ReviewMarquee extends StatefulWidget {
   final bool reverse;
   final bool animate;
   final bool reduceMotion;
+  final bool isExample;
 
   @override
   State<_ReviewMarquee> createState() => _ReviewMarqueeState();
@@ -212,20 +239,26 @@ class _ReviewMarqueeState extends State<_ReviewMarquee>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var copy = 0; copy < (widget.reduceMotion ? 1 : 2); copy++)
-            ExcludeSemantics(
+            ExcludeFocus(
               excluding: copy > 0,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final review in widget.reviews)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: SizedBox(
-                        width: widget.cardWidth,
-                        child: _ExampleReviewCard(review: review),
+              child: ExcludeSemantics(
+                excluding: copy > 0,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final review in widget.reviews)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: SizedBox(
+                          width: widget.cardWidth,
+                          child: _ExampleReviewCard(
+                            review: review,
+                            isExample: widget.isExample,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
@@ -235,9 +268,10 @@ class _ReviewMarqueeState extends State<_ReviewMarquee>
 }
 
 class _ExampleReviewCard extends StatelessWidget {
-  const _ExampleReviewCard({required this.review});
+  const _ExampleReviewCard({required this.review, required this.isExample});
 
   final _ExampleReview review;
+  final bool isExample;
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +290,7 @@ class _ExampleReviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Contoh fiktif',
+            isExample ? 'Contoh fiktif' : 'Ulasan layanan Cermatify',
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -297,12 +331,31 @@ class _ExampleReviewCard extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             review.quote,
+            maxLines: isExample ? null : 6,
+            overflow: isExample ? null : TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: 13,
               height: 1.65,
               color: AppColors.textPrimary,
             ),
           ),
+          if (!isExample)
+            TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: Text('Ulasan ${review.name}'),
+                  content: SingleChildScrollView(child: Text(review.quote)),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Tutup'),
+                    ),
+                  ],
+                ),
+              ),
+              child: const Text('Baca ulasan'),
+            ),
           const SizedBox(height: 20),
           Text(
             review.name,

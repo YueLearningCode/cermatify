@@ -431,6 +431,96 @@ service cloud.firestore {
       }
     }
 
+    // App/service reviews are separate from private pilot mentoring feedback.
+    function reviewAuthor() {
+      return signedIn() && activeAccount(request.auth.uid) && acceptedPolicy() &&
+          currentUser().data.role == 'customer';
+    }
+    function ownsCompletedOrder(orderId) {
+      let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+      return reviewAuthor() && order.userId == request.auth.uid && order.status == 'completed';
+    }
+    function validReview(data) {
+      return data.keys().hasOnly(['orderId', 'authorId', 'rating', 'comment', 'publicConsent',
+          'publicName', 'publicConsentAt', 'moderationStatus', 'revision', 'createdAt', 'updatedAt',
+          'moderatedAt', 'moderatedBy', 'moderationNote']) &&
+          data.orderId is string && data.authorId is string &&
+          data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+          data.comment is string && data.comment.size() <= 600 &&
+          data.publicName is string && data.publicName.size() <= 60 &&
+          data.publicConsent is bool && data.revision is int && data.revision >= 1 &&
+          data.createdAt is timestamp && data.updatedAt is timestamp &&
+          data.moderationNote is string && data.moderationNote.size() <= 300 &&
+          (!data.publicConsent || (data.publicName.size() >= 2 && data.comment.size() >= 20 &&
+            data.publicName.matches('[\\s\\S]*\\S[\\s\\S]*') &&
+            data.comment.matches('[\\s\\S]*\\S[\\s\\S]*') && data.publicConsentAt is timestamp));
+    }
+    function draftReview(data) {
+      return validReview(data) && data.updatedAt == request.time &&
+          data.moderationStatus == (data.publicConsent ? 'pending' : 'private') &&
+          data.publicConsentAt == (data.publicConsent ? request.time : null) &&
+          data.moderatedAt == null && data.moderatedBy == '' && data.moderationNote == '';
+    }
+    function publicReviewMatches(reviewId, review) {
+      let publicData = getAfter(/databases/$(database)/documents/publicTestimonials/$(reviewId)).data;
+      return publicData.keys().hasOnly(['rating', 'quote', 'displayName', 'revision', 'publishedAt']) &&
+          publicData.rating == review.rating && publicData.quote == review.comment &&
+          publicData.displayName == review.publicName && publicData.revision == review.revision &&
+          publicData.publishedAt == request.time;
+    }
+    match /orderReviewLocks/{orderId} {
+      allow get: if isAdmin() || ownsCompletedOrder(orderId) || (reviewAuthor() && resource.data.authorId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if ownsCompletedOrder(orderId) &&
+          request.resource.data.keys().hasOnly(['reviewId', 'authorId', 'createdAt']) &&
+          request.resource.data.reviewId is string && request.resource.data.authorId == request.auth.uid &&
+          request.resource.data.createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/serviceReviews/$(request.resource.data.reviewId)).data.orderId == orderId &&
+          getAfter(/databases/$(database)/documents/serviceReviews/$(request.resource.data.reviewId)).data.authorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /serviceReviews/{reviewId} {
+      allow read: if isAdmin() || (reviewAuthor() && resource.data.authorId == request.auth.uid);
+      allow create: if ownsCompletedOrder(request.resource.data.orderId) && draftReview(request.resource.data) &&
+          request.resource.data.authorId == request.auth.uid && request.resource.data.revision == 1 &&
+          request.resource.data.createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/orderReviewLocks/$(request.resource.data.orderId)).data.reviewId == reviewId &&
+          !existsAfter(/databases/$(database)/documents/publicTestimonials/$(reviewId));
+      allow update: if (
+        reviewAuthor() && resource.data.authorId == request.auth.uid && draftReview(request.resource.data) &&
+        request.resource.data.authorId == resource.data.authorId && request.resource.data.orderId == resource.data.orderId &&
+        request.resource.data.createdAt == resource.data.createdAt && request.resource.data.revision == resource.data.revision + 1 &&
+        !existsAfter(/databases/$(database)/documents/publicTestimonials/$(reviewId))
+      ) || (
+        isAdmin() && validReview(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moderationStatus', 'moderationNote', 'moderatedAt', 'moderatedBy', 'updatedAt']) &&
+        request.resource.data.moderatedBy == request.auth.uid && request.resource.data.moderatedAt == request.time &&
+        request.resource.data.updatedAt == request.time && (
+          (request.resource.data.moderationStatus == 'approved' && request.resource.data.publicConsent &&
+            publicReviewMatches(reviewId, request.resource.data)) ||
+          (request.resource.data.moderationStatus == 'rejected' &&
+            !existsAfter(/databases/$(database)/documents/publicTestimonials/$(reviewId)))
+        )
+      );
+      allow delete: if false;
+    }
+    match /publicTestimonials/{reviewId} {
+      // Strict projection only: no UID, order ID, email, phone or private notes.
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+          getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.publicConsent == true &&
+          getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.moderationStatus == 'approved' &&
+          publicReviewMatches(reviewId, getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data);
+      allow delete: if (
+        isAdmin() && getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.moderationStatus != 'approved'
+      ) || (
+        reviewAuthor() && get(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.authorId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.revision ==
+          get(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.revision + 1 &&
+        getAfter(/databases/$(database)/documents/serviceReviews/$(reviewId)).data.moderationStatus in ['pending', 'private']
+      );
+    }
+
     // Pilot collections: callable backend is the sole writer. No public briefs/Meet.
     function pilotAccount() {
       return signedIn() && activeAccount(request.auth.uid) && acceptedPolicy();

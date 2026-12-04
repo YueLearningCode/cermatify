@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'app/data/services/session_state.dart';
 import 'app/data/services/temporary_attachment_config.dart';
+import 'app/data/services/service_review_config.dart';
 import 'app/routes/app_pages.dart';
 
 /// Isolated attachment preview. Does not enable the mentoring pilot or change
@@ -35,6 +36,12 @@ Future<void> main() async {
     Firebase.app().options.projectId,
     'localhost',
   );
+  if (ServiceReviewConfig.enabled) {
+    ServiceReviewConfig.markLocalReady(
+      Firebase.app().options.projectId,
+      'localhost',
+    );
+  }
   await SessionState.initialize();
   await initializeDateFormatting('id_ID');
   runApp(

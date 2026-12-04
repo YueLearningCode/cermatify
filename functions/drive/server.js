@@ -8,6 +8,7 @@ import {AttachmentService} from './service.js';
 import {DriveStore} from './drive-store.js';
 import {AttachmentWorker} from './worker.js';
 import {createAttachmentServer, cleanTemporaryFiles} from './http.js';
+import {localAttachmentOrigins} from './local-origins.js';
 
 // Deliberately no production entrypoint or automatic cloud deployment. The
 // owner explicitly chose local testing until an always-on server is available.
@@ -35,7 +36,7 @@ const stopWorker = worker.start(result => {
 },safeFailure);
 const diskTimer = setInterval(()=>cleanTemporaryFiles(temporary).catch(safeFailure),60000);
 const server = createAttachmentServer({service,verifyToken:token=>auth.verifyIdToken(token,true),tempDirectory:temporary,
-  allowedOrigins:new Set(['http://localhost:51834']),allowedHosts:new Set(['localhost:51833','127.0.0.1:51833']),onFailure:safeFailure});
+  allowedOrigins:localAttachmentOrigins,allowedHosts:new Set(['localhost:51833','127.0.0.1:51833']),onFailure:safeFailure});
 server.listen(51833,'127.0.0.1',()=>console.log('Backend lampiran lokal: http://localhost:51833; Drive privat; retensi 48 jam. Bukan produksi.'));
 async function close() { stopWorker(); clearInterval(diskTimer); server.closeAllConnections(); server.close();
   await worker.running?.catch(()=>{}); await db.terminate(); await deleteApp(app); }

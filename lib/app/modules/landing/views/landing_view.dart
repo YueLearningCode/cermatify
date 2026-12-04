@@ -2,6 +2,8 @@ import 'package:cermatify/app/data/theme/app_colors.dart';
 import 'package:cermatify/app/data/widgets/responsive_layout.dart';
 import 'package:cermatify/app/routes/app_pages.dart';
 import 'package:cermatify/app/modules/landing/widgets/review_preview_section.dart';
+import '../../../data/services/service_review_config.dart';
+import '../../service_reviews/public_review_section.dart';
 import 'package:cermatify/app/modules/landing/widgets/landing_navigation.dart';
 import 'package:cermatify/app/modules/landing/widgets/landing_faq.dart';
 import 'package:cermatify/app/modules/landing/widgets/landing_cta.dart';
@@ -191,7 +193,10 @@ class _LandingViewState extends State<LandingView> {
                         ),
                         const SizedBox(height: 16),
                         const _HowItWorks(),
-                        const ReviewPreviewSection(),
+                        if (ServiceReviewConfig.available)
+                          const PublicReviewSection()
+                        else
+                          const ReviewPreviewSection(),
                         const SizedBox(height: 72),
                         _SectionHeader(
                           key: _faqKey,

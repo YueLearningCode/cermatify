@@ -10,6 +10,7 @@ import {Readable} from 'node:stream';
 import {AttachmentService} from '../service.js';
 import {AttachmentWorker} from '../worker.js';
 import {createAttachmentServer} from '../http.js';
+import {localAttachmentOrigins} from '../local-origins.js';
 import {MAX_BYTES,RETENTION_MS,UPLOAD_LEASE_MS,validateFile,uploadMetadata} from '../policy.js';
 
 if (process.env.GCLOUD_PROJECT !== 'demo-cermatify-drive-tests' || process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') {
@@ -180,7 +181,7 @@ test('50 MB boundary and streamed content validation reject oversized or mislabe
   await rejectCode(validateFile(path,{...meta,sizeBytes:9}),'invalid-content');
 });
 test('HTTP enforces auth, origin/host, size, private download and deletes temporary staging files',async()=>{
-  const server=createAttachmentServer({service,tempDirectory:join(directory,'http'),allowedOrigins:new Set(['http://localhost:51834']),
+  const server=createAttachmentServer({service,tempDirectory:join(directory,'http'),allowedOrigins:localAttachmentOrigins,
     allowedHosts:new Set(['127.0.0.1:51839']),verifyToken:async token=>{
       if(!['student','mentor','outsider'].includes(token))throw new Error('invalid');return {uid:token};
     }});
@@ -188,6 +189,11 @@ test('HTTP enforces auth, origin/host, size, private download and deletes tempor
   const base='http://127.0.0.1:51839';
   const headers={Authorization:'Bearer student','Content-Type':'application/json'};
   try {
+    for(const origin of ['http://localhost:51834','http://localhost:51835']) {
+      const preflight=await fetch(`${base}/v1/rooms/${roomId}/uploads`,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST'}});
+      assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+    }
+    assert.equal((await fetch(`${base}/v1/rooms/${roomId}/uploads`,{method:'OPTIONS',headers:{Origin:'http://localhost:63951'}})).status,403);
     assert.equal((await fetch(`${base}/v1/rooms/${roomId}/files`)).status,401);
     assert.equal((await fetch(`${base}/v1/rooms/${roomId}/files`,{headers:{...headers,Origin:'https://evil.test'}})).status,403);
     const begun=await fetch(`${base}/v1/rooms/${roomId}/uploads`,{method:'POST',headers,body:JSON.stringify({requestId:'http-request',
